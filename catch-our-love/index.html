@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Catch My Love — Map of Us</title>
+<style>
+  :root{
+    --blush:#110a28; --lav:#0a0f2a; --baby:#060c1e; --cream:#08061a;
+    --ink:#ddd8f8; --ink-soft:#9890c8;
+    --nipul:#5e97ff; --nihara:#b490ff;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; overflow:hidden; }
+  body{
+    font-family: ui-rounded, "Hiragino Maru Gothic ProN", Quicksand, "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    color:var(--ink);
+    background: linear-gradient(135deg, #07061a 0%, #0c0a22 48%, #060d1e 100%);
+    background-size: 160% 160%;
+    animation: drift 26s ease-in-out infinite alternate;
+    display:flex; flex-direction:column; align-items:center;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  @keyframes drift{ from{background-position:0% 0%} to{background-position:100% 100%} }
+  @media (prefers-reduced-motion: reduce){ body{ animation:none } }
+
+  /* warm gradient that fades in when they meet */
+  #warm{
+    position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0;
+    background: linear-gradient(135deg, #1a1050 0%, #0a1a40 50%, #150a38 100%);
+    transition: opacity 2.8s ease;
+  }
+  body.celebrate #warm{ opacity:1; }
+
+  header{
+    z-index:2; width:100%; max-width:980px;
+    display:flex; align-items:baseline; justify-content:space-between;
+    padding:14px 20px 6px;
+  }
+  header h1{
+    font-size:clamp(16px,2.6vmin,22px); font-weight:700; letter-spacing:.4px;
+    color:var(--ink);
+    text-shadow:0 2px 14px rgba(120,100,220,.5);
+  }
+  header h1 span{ font-weight:500; color:var(--ink-soft); }
+  #memory{
+    font-size:clamp(11px,2vmin,14px); color:var(--ink-soft);
+    background:rgba(255,255,255,.07); padding:4px 12px; border-radius:999px;
+    backdrop-filter: blur(4px);
+  }
+
+  main{ z-index:1; flex:1; width:100%; display:flex; align-items:center; justify-content:center; padding:6px; }
+  #stage{
+    position:relative;
+    width:min(92vmin, 660px, 100%);
+    aspect-ratio:1/1;
+    border-radius:26px; overflow:hidden;
+    box-shadow:0 18px 60px rgba(50,30,120,.6), 0 0 0 6px rgba(80,60,180,.2);
+  }
+  canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+
+  /* speech bubbles */
+  .bubble {
+  position: fixed;        /* ← was absolute */
+  z-index: 100;           /* ← above everything */
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 52px)) scale(.92);
+  padding: 7px 12px; border-radius: 14px;
+  background: rgba(10,8,28,.92); backdrop-filter: blur(6px);
+  font-size: clamp(11px,2.1vmin,14px); white-space: nowrap; color: var(--ink);
+  opacity: 0; transition: opacity .45s ease, transform .45s ease;
+  box-shadow: 0 6px 22px rgba(80,60,160,.5);
+}
+  .bubble.show{ opacity:1; transform:translate(-50%, calc(-100% - 56px)) scale(1); }
+  .bubble::after{
+    content:""; position:absolute; left:50%; bottom:-5px; width:10px; height:10px;
+    background:inherit; transform:translateX(-50%) rotate(45deg); border-radius:2px;
+  }
+  .bubble.nipul{ box-shadow:0 6px 22px rgba(80,130,255,.5); border:1.5px solid rgba(100,150,255,.5); }
+  .bubble.nihara{ box-shadow:0 6px 22px rgba(150,100,255,.5); border:1.5px solid rgba(170,120,255,.5); }
+
+  footer{
+    z-index:2; width:100%; max-width:980px;
+    display:flex; justify-content:space-between; padding:8px 20px 16px;
+    font-size:clamp(11px,2vmin,14px); color:var(--ink-soft);
+  }
+  footer .hint{ background:rgba(255,255,255,.06); padding:5px 12px; border-radius:999px; backdrop-filter:blur(4px); }
+  footer .hint b{ color:var(--ink); }
+
+  #replay{
+  margin-top: 20px;
+  cursor: pointer;
+  border: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  color: #fff;
+  letter-spacing: 0.5px;
+
+  padding: 12px 34px;
+  border-radius: 999px;
+
+  background: linear-gradient(120deg, #5e97ff, #9d6aff, #b490ff);
+  background-size: 200% 200%;
+
+  box-shadow: 0 10px 30px rgba(80,60,200,.55);
+  transition: transform .25s ease, box-shadow .25s ease, background-position .6s ease;
+
+  position: relative;
+  overflow: hidden;
+}
+
+/* hover glow + movement */
+#replay:hover{
+  transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 16px 40px rgba(80,60,200,.75);
+  background-position: right center;
+}
+
+/* soft click feel */
+#replay:active{
+  transform: translateY(0px) scale(0.98);
+}
+
+/* cute sparkle shine effect */
+#replay::after{
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -60%;
+  width: 40px;
+  height: 200%;
+  background: rgba(255,255,255,0.35);
+  transform: rotate(25deg);
+  transition: left .6s ease;
+}
+
+#replay:hover::after{
+  left: 120%;
+}
+
+  /* overlays */
+  .overlay{
+    position:fixed; inset:0; z-index:10;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(5,3,20,.82); backdrop-filter:blur(10px);
+    opacity:1; transition:opacity .8s ease;
+  }
+  .overlay.hidden{ opacity:0; pointer-events:none; }
+  .card{
+    text-align:center; max-width:min(86vw,420px);
+    background:rgba(12,8,32,.95);
+    border-radius:28px; padding:34px 34px 30px;
+    box-shadow:0 22px 70px rgba(30,15,80,.8), inset 0 0 0 1.5px rgba(80,60,180,.4);
+    animation: floatIn 1s ease both;
+  }
+  @keyframes floatIn{ from{ transform:translateY(14px); opacity:0 } to{ transform:none; opacity:1 } }
+  .card h2{ font-size:clamp(22px,4.6vmin,30px); letter-spacing:.5px; }
+  .card .sub{ color:var(--ink-soft); font-size:14px; margin:2px 0 14px; letter-spacing:2px; text-transform:uppercase; }
+  .card p{ font-size:clamp(13px,2.4vmin,15px); line-height:1.6; color:var(--ink); }
+  .card .small{ color:var(--ink-soft); font-size:12.5px; margin-top:10px; }
+  .card .keys{ display:flex; gap:10px; justify-content:center; margin:16px 0 4px; flex-wrap:wrap; }
+  .card .keys span{ font-size:12.5px; padding:6px 12px; border-radius:999px; background:rgba(255,255,255,.08); }
+  .card .keys .nipul{ box-shadow:0 0 0 1.5px rgba(110,160,255,.5); }
+  .card .keys .nihara{ box-shadow:0 0 0 1.5px rgba(180,140,255,.5); }
+  .card .big{ font-size:44px; margin-bottom:4px; }
+  .card .stats{ color:var(--ink-soft); font-size:13px; margin-top:8px; }
+  .card .soft{ color:var(--ink-soft); font-size:12.5px; font-style:italic; margin-top:12px; }
+  .card .sig{ font-style:italic; font-size:16px; color:var(--ink); margin-top:10px; letter-spacing:.4px; }
+  .card .love-letter{
+    margin-top:18px; padding:18px 20px 16px;
+    background:linear-gradient(135deg,rgba(40,20,80,.5),rgba(20,10,60,.5));
+    border-radius:16px;
+    border:1.5px solid rgba(80,60,160,.5);
+    text-align:center;
+  }
+  .card .love-letter p{
+    font-size:clamp(13.5px,2.5vmin,15.5px);
+    line-height:1.75; color:var(--ink);
+    font-style:italic; letter-spacing:.2px;
+    opacity:0; transform:translateY(6px);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+  .card .love-letter p.reveal{ opacity:1; transform:none; }
+  .card .love-letter .heart-divider{
+    font-size:18px; display:block; margin:8px 0 10px;
+    opacity:0; transition:opacity 1s ease;
+  }
+  .card .love-letter .heart-divider.reveal{ opacity:1; }
+    font:inherit; font-weight:700; font-size:15px; color:#fff; letter-spacing:.4px;
+    padding:12px 34px; border-radius:999px;
+    background:linear-gradient(120deg,var(--nipul),var(--nihara));
+    box-shadow:0 10px 28px rgba(80,60,200,.6);
+    transition:transform .25s ease, box-shadow .25s ease;
+  }
+  .card button:hover{ transform:translateY(-2px); box-shadow:0 14px 32px rgba(80,60,200,.7); }
+  .card button:focus-visible{ outline:3px solid rgba(110,160,255,.7); outline-offset:3px; }
+
+  /* ---- story intro overlay ---- */
+  #story{
+    position:fixed; inset:0; z-index:20;
+    background:#0d0820;
+    opacity:1; transition:opacity 1.8s ease;
+  }
+  #story.gone{ opacity:0; pointer-events:none; }
+  #storyCanvas{ position:absolute; inset:0; width:100%; height:100%; }
+
+  /* narrator / dialogue text box */
+  #storyText{
+    position:absolute; bottom:9%; left:50%; transform:translateX(-50%);
+    width:min(88vw, 620px); text-align:center;
+    pointer-events:none; z-index:21;
+  }
+  #storyLabel{
+    font-size:clamp(11px,1.9vmin,13px); letter-spacing:2px; text-transform:uppercase;
+    color:rgba(255,210,240,.55); margin-bottom:6px; height:18px;
+    opacity:0; transition:opacity .5s ease;
+  }
+  #storyLine{
+    font-size:clamp(16px,3.2vmin,22px); font-weight:600; line-height:1.55;
+    color:rgba(255,245,250,.92);
+    text-shadow:0 2px 22px rgba(200,160,255,.7), 0 0 40px rgba(255,180,220,.4);
+    opacity:0; transform:translateY(10px);
+    transition:opacity 1.1s ease, transform 1.1s ease;
+  }
+  #storyLine.vis{ opacity:1; transform:none; }
+  #storyLine.out{ opacity:0; transform:translateY(-8px); transition:opacity .9s ease, transform .9s ease; }
+
+  /* skip / tap-to-advance button */
+  #storySkip{
+    position:absolute; bottom:3.5%; right:5%;
+    font:600 clamp(11px,1.8vmin,13px)/1 inherit;
+    color:rgba(255,230,255,.45); background:none; border:none; cursor:pointer;
+    letter-spacing:1.5px; text-transform:uppercase; z-index:22;
+    transition:color .3s; padding:8px 14px; border-radius:999px;
+  }
+  #storySkip:hover{ color:rgba(255,210,255,.8); }
+
+  /* ---- Photo memory card ---- */
+  #memcard .card{ max-width:min(84vw,340px); padding:22px 22px 18px; }
+  .polaroid{
+    background:#fff; padding:10px 10px 34px; border-radius:3px;
+    box-shadow:0 14px 44px rgba(160,130,200,.38), 0 0 0 1px rgba(220,200,240,.5);
+    margin-bottom:14px;
+    animation:polaroidIn .5s cubic-bezier(.22,.9,.36,1) both;
+  }
+  @keyframes polaroidIn{ from{ transform:translateY(28px) scale(.94); opacity:0 } to{ transform:none; opacity:1 } }
+  #memcardImg{ width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:2px; display:block; }
+  #memcardFallback{
+    width:100%; aspect-ratio:4/3; border-radius:2px;
+    display:none; align-items:center; justify-content:center;
+    font-size:48px;
+  }
+  .mem-caption{
+    font-style:italic; font-size:clamp(13px,2.4vmin,15px);
+    color:var(--ink); line-height:1.55; margin-bottom:4px;
+  }
+  .mem-num{
+    font-size:11px; color:var(--ink-soft);
+    letter-spacing:1.5px; text-transform:uppercase; margin-bottom:14px;
+  }
+
+  /* touch pads */
+  .pads{ display:none; }
+  /* ---- Pixel narrator / companion ---- */
+  #pixel-companion{
+    position:fixed; border:none; background:transparent;
+    pointer-events:auto; opacity:0;
+    width:160px; height:220px;
+    right:1.5rem; bottom:0; z-index:8;
+    transition:opacity 1.2s ease, bottom 1s cubic-bezier(.4,0,.2,1), right 1s cubic-bezier(.4,0,.2,1);
+  }
+  #pixel-companion.story-mode{
+    opacity:1; bottom:22%; right:5%; z-index:22;
+  }
+  #pixel-companion.play-mode{
+    opacity:1; bottom:0; right:1.5rem; z-index:8;
+  }
+  @media (max-width:480px){
+    #pixel-companion{ width:110px; height:160px; }
+    #pixel-companion.story-mode{ bottom:18%; right:3%; }
+  }
+
+  @media (pointer:coarse){
+    footer{ display:none }
+    #stage{ width:min(94vw, 56vh); }
+    .pads{
+      display:flex; z-index:5; width:100%; max-width:680px;
+      justify-content:space-between; padding:2px 18px 18px;
+    }
+    .pad{
+      display:grid; grid-template-columns:repeat(3,46px); grid-template-rows:repeat(2,46px);
+      gap:6px;
+    }
+    .pad button{
+      border:none; border-radius:14px; font-size:17px; color:var(--ink);
+      background:rgba(255,255,255,.08); backdrop-filter:blur(5px);
+      box-shadow:0 4px 14px rgba(60,40,160,.5);
+      touch-action:none;
+    }
+    .pad button:active{ background:rgba(255,255,255,.15); }
+    .pad [data-d="up"]{ grid-area:1/2 }
+    .pad [data-d="left"]{ grid-area:2/1 }
+    .pad [data-d="down"]{ grid-area:2/2 }
+    .pad [data-d="right"]{ grid-area:2/3 }
+    .pad .lbl{ grid-area:1/1; display:flex; align-items:center; justify-content:center; font-size:18px; background:none; box-shadow:none; }
+    .pad.nihara .lbl{ grid-area:1/3 }
+  }
+</style>
+</head>
+<body>
+<div id="warm"></div>
+
+<!-- ========== BACKGROUND MUSIC ========== -->
+<audio id="bgm" src="music.mp3" loop preload="auto"></audio>
+
+<!-- ========== TAP TO BEGIN SPLASH (unlocks audio) ========== -->
+<div id="splash">
+  <div id="splashInner">
+    <div id="splashHeart">💞</div>
+    <h2 id="splashTitle">Catch My Love</h2>
+    <p id="splashSub">Map of Us</p>
+    <button id="splashBtn">▶ &nbsp; Begin</button>
+  </div>
+</div>
+
+<style>
+  #splash{
+    position:fixed; inset:0; z-index:30;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#0d0820 0%,#1a0d35 50%,#0d1a30 100%);
+    transition:opacity 1.4s ease;
+  }
+  #splash.gone{ opacity:0; pointer-events:none; }
+  #splashInner{ text-align:center; }
+  #splashHeart{
+    font-size:clamp(52px,10vmin,72px);
+    display:block; margin-bottom:14px;
+    animation:splashPulse 2.2s ease-in-out infinite;
+  }
+  @keyframes splashPulse{
+    0%,100%{ transform:scale(1);   filter:drop-shadow(0 0 18px rgba(255,150,200,.5)); }
+    50%{     transform:scale(1.12); filter:drop-shadow(0 0 32px rgba(255,170,220,.85)); }
+  }
+  #splashTitle{
+    font-size:clamp(24px,5vmin,36px); font-weight:700; letter-spacing:.5px;
+    color:rgba(255,245,255,.92);
+    text-shadow:0 2px 24px rgba(200,160,255,.7);
+    margin-bottom:4px;
+  }
+  #splashSub{
+    font-size:clamp(11px,2vmin,14px); letter-spacing:3px; text-transform:uppercase;
+    color:rgba(200,180,240,.5); margin-bottom:36px;
+  }
+  #splashBtn{
+    cursor:pointer; border:none;
+    font:700 clamp(15px,2.6vmin,18px)/1 ui-rounded,"Trebuchet MS",sans-serif;
+    color:#fff; letter-spacing:.6px;
+    padding:14px 44px; border-radius:999px;
+    background:linear-gradient(120deg,#5e97ff,#a87bff);
+    box-shadow:0 10px 34px rgba(150,120,230,.55);
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  #splashBtn:hover{ transform:translateY(-3px); box-shadow:0 16px 40px rgba(150,120,230,.7); }
+  #splashBtn:active{ transform:scale(.97); }
+</style>
+
+<script>
+(function(){
+  const bgm    = document.getElementById("bgm");
+  const splash = document.getElementById("splash");
+  const btn    = document.getElementById("splashBtn");
+  bgm.volume   = 0.6;
+
+  btn.addEventListener("click", function(){
+    // This click IS the user gesture — audio will always work here
+    bgm.play().catch(()=>{});
+    splash.classList.add("gone");
+    // Show Pixel in story-mode after splash fades (iframe needs ~1s to load)
+    setTimeout(()=>{
+      const frame = document.getElementById('pixel-companion');
+      if(frame) frame.classList.add('story-mode');
+    }, 900);
+    // Remove from DOM after fade so it can't block anything
+    setTimeout(()=>splash.remove(), 1600);
+  });
+})();
+</script>
+
+<!-- ========== ANIMATED STORY INTRO ========== -->
+<div id="story">
+  <canvas id="storyCanvas"></canvas>
+  <div id="storyText">
+    <div id="storyLabel"></div>
+    <div id="storyLine"></div>
+  </div>
+  <button id="storySkip">Skip intro ›</button>
+</div>
+
+<!-- Pixel narrator / companion -->
+<iframe id="pixel-companion" src="../pixel/dist/embed.html"
+  allowtransparency="true" scrolling="no" title="Pixel the robot" aria-hidden="true"></iframe>
+
+<header>
+  <h1>Catch My Love <span>· Map of Us</span></h1>
+  <div id="memory">✦ 0% remembered</div>
+</header>
+
+<main>
+  <div id="stage">
+  <canvas id="game" width="1050" height="1050"></canvas>
+</div>
+<div class="bubble nipul" id="bubbleN"></div>
+<div class="bubble nihara" id="bubbleH"></div>
+</main>
+
+<footer>
+  <div class="hint">💙 <b>Kevin</b> · W A S D</div>
+  <div class="hint">💜 <b>Sanuli</b> · Arrow keys</div>
+</footer>
+
+<div class="pads">
+  <div class="pad nipul" data-who="n">
+    <span class="lbl">💙</span>
+    <button data-d="up" aria-label="Kevin up">▲</button>
+    <button data-d="left" aria-label="Kevin left">◀</button>
+    <button data-d="down" aria-label="Kevin down">▼</button>
+    <button data-d="right" aria-label="Kevin right">▶</button>
+  </div>
+  <div class="pad nihara" data-who="h">
+    <span class="lbl">💜</span>
+    <button data-d="up" aria-label="Sanuli up">▲</button>
+    <button data-d="left" aria-label="Sanuli left">◀</button>
+    <button data-d="down" aria-label="Sanuli down">▼</button>
+    <button data-d="right" aria-label="Sanuli right">▶</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="intro">
+  <div class="card">
+    <h2>Catch My Love</h2>
+    <p class="sub">Map of Us</p>
+    <p>A forgotten world sleeps under soft fog.<br>Somewhere in its winding paths,<br>two hearts are looking for each other.</p>
+    <div class="keys">
+      <span class="nipul">💙 Kevin · WASD</span>
+      <span class="nihara">💜 Sanuli · Arrows</span>
+    </div>
+    <p class="small">There is one true path between you. Find it — and each other.</p>
+    <button id="begin">Begin the journey</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="endcard">
+  <div class="card">
+    <div class="big">💞</div>
+    <h2>You found each other.</h2>
+    <p class="sig">Some people are worth every step.</p>
+    <div class="love-letter">
+      <p id="ll1"></p>
+      <p id="ll2"></p>
+      <p id="ll3"></p>
+      <span class="heart-divider" id="ll4"></span>
+    </div>
+    <p class="stats" id="stats"></p>
+    <button id="replay">Walk it again</button>
+  </div>
+</div>
+
+<!-- Photo memory card overlay -->
+<div class="overlay hidden" id="memcard">
+  <div class="card">
+    <div class="polaroid">
+      <img id="memcardImg" src="" alt="Memory" style="display:none">
+      <div id="memcardFallback">♥</div>
+    </div>
+    <p class="mem-caption" id="memcardCaption"></p>
+    <p class="mem-num" id="memcardNum"></p>
+    <button id="memcardBtn">Continue the journey ›</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   GAME CONFIG — edit ONLY this block for each order.
+   Do NOT touch anything below the closing brace.
+   ============================================================ */
+const GAME_CONFIG = {
+
+  // ── PEOPLE ─────────────────────────────────────────────────
+  // who: "boy" | "girl" — selects which character art to draw
+  // glowRGB: RGB string used for canvas glow (e.g. "141,180,255")
+  // tint: hex colour for the floating name tag above the character
+  person1: {
+    name:     "Kevin",
+    nickname: "my love",
+    who:      "boy",
+    glowRGB:  "141,180,255",
+    tint:     "#3d6fd6",
+    speed:    1.4,
+    accel:    5,
+    startX:   1.5,    // maze tile position
+    startY:   19.5,
+  },
+  person2: {
+    name:     "Sanuli",
+    nickname: "my heart",
+    who:      "girl",
+    glowRGB:  "190,150,255",
+    tint:     "#8157d8",
+    speed:    1.1,
+    accel:    3,
+    startX:   19.5,
+    startY:   1.5,
+  },
+
+  // ── OCCASION ───────────────────────────────────────────────
+  gameTitle:             "Catch My Love",
+  gameSubtitle:          "Map of Us",
+  occasion:              "Our Anniversary",
+  relationshipStartDate: "March 14, 2022",
+
+  // ── STORY INTRO (cinematic scenes 3 / 6 / 7 use names) ────
+  // Only the personalised lines live here; scene narration is fixed.
+  storyScenes: {
+    s3: {
+      p1:  "{p2}… where are you?",
+      p2a: "I’m here.",
+      p2b: "I just can’t find the way back.",
+    },
+    s6: "I’ll find you.",    // spoken by person1
+    s7: "I know you will.",       // spoken by person2
+  },
+
+  // ── PHOTO MEMORY CARDS ─────────────────────────────────────
+  // Shown as polaroid cards when either character walks over the tile.
+  // photo: relative path ("photos/moment1.jpg").
+  // If the image fails, fallbackColor is used as the card background.
+  // dialogue: line said aloud (via speech bubble) when discovered.
+  memories: [
+    {
+      x: 13, y: 9,
+      type:          "crystal",
+      photo:         "photos/moment1.jpeg",
+      fallbackColor: "#dce8ff",
+      caption:       "The day we met — and I knew.",
+      dialogue:      "Some paths are worth taking slowly.",
+    },
+    {
+      x: 11, y: 5,
+      type:          "garden",
+      photo:         "photos/moment2.jpeg",
+      fallbackColor: "#ffe0ec",
+      caption:       "That trip where everything felt perfect.",
+      dialogue:      "Remember this moment ❤️",
+    },
+    {
+      x: 17, y: 17,
+      type:          "star",
+      photo:         "photos/moment3.jpeg",
+      fallbackColor: "#e0ffe8",
+      caption:       "When I realised I never want this to end.",
+      dialogue:      "The best destinations are people.",
+    },
+  ],
+
+  // ── DISCOVERY ZONES (text-only, hidden in dead ends) ───────
+  zones: [
+    { x:3,  y:9,  type:"note",    line:"“I don’t mind getting lost if it means finding you.”" },
+    { x:7,  y:7,  type:"crystal", line:"A memory crystal hums softly here…" },
+    { x:7,  y:13, type:"garden",  line:"Hearts grow in quiet corners too." },
+    { x:7,  y:17, type:"note",    line:"“Some journeys are worth waiting for.”" },
+    { x:11, y:19, type:"star",    line:"A little star, waiting — just like someone." },
+  ],
+
+  // ── IN-GAME DIALOGUE ───────────────────────────────────────
+  // {p1} and {p2} are replaced at runtime with the names above.
+  dialogue: {
+    onStart:  { p1: "{p2}… where did you go? 🥺",   p2: "I’m here. I promise I’m here. 💜" },
+    onReplay: { p2: "Again? I’ll be waiting. I’m always waiting. 💜" },
+    onMeet:   { p1: "I finally found you. I really did. 💙",
+                p2: "I never doubted you for a second. 💜", p2Delay: 2200 },
+    far: {
+      p1: [
+        "{p2}… where did you go? 🥺",
+        "I packed snacks for both of us just in case.",
+        "Every path I take, I wonder if you walked it too.",
+        "I think my heart has a compass. It keeps pointing your way.",
+        "I’d get lost a hundred times if it meant finding you.",
+        "The fog is pretty… but it’d be prettier with you in it.",
+      ],
+      p2: [
+        "I’m here. I promise I’m here.",
+        "Follow the prettiest path. That’s usually the right one.",
+        "I left little signs for you. Did you notice?",
+        "Take your time. I’m not going anywhere.",
+        "The world feels quieter without you nearby.",
+        "I believe in your sense of direction. Mostly. 🌸",
+      ],
+    },
+    mid: {
+      p1: [
+        "Wait — I can almost feel you! 💙",
+        "The air smells different here. Like you’re close.",
+        "My heart is doing something embarrassing right now.",
+        "I think I see your footprints! Or maybe flowers. Both?",
+        "Don’t move. Don’t move. I’m coming. 🥹",
+      ],
+      p2: [
+        "Oh! Oh, I think I heard your footsteps! 💜",
+        "You’re warm. The air is warmer. Is that you?",
+        "I’m smiling so hard right now and you can’t even see it.",
+        "Almost… you’re almost here.",
+        "I saved you the best spot. Right next to me.",
+      ],
+    },
+    near: {
+      p1: [
+        "…is that really you? 😳💙",
+        "Hi. Hi. It’s you. It’s actually you.",
+        "I found you. I can’t believe I actually found you.",
+      ],
+      p2: [
+        "…you came. You really came. 🥺💜",
+        "Hi you. I missed you so much.",
+        "Don’t you dare walk away now. I mean it.",
+      ],
+    },
+  },
+
+  // ── FINAL LOVE LETTER ──────────────────────────────────────
+  // {p1} / {p2} are replaced with names at runtime.
+  finalMessage: {
+    headline:    "You found each other.",
+    sig:         "Some people are worth every step.",
+    letterLines: [
+      "“I love you.",
+      "I made this for you —",
+      "to remind you that you were always worth every step.”",
+    ],
+    signoff: "💙 — {p1} — 💜",
+  },
+
+  // ── PROTECTION ─────────────────────────────────────────────
+  unlockDate:    null,   // "YYYY-MM-DD" — hide until this date   (null = always open)
+  expiresAt:     null,   // "YYYY-MM-DD" — expire after this date (null = never)
+  allowedDomain: null,   // "yourdomain.com" — domain-lock        (null = disabled)
+};
+/* ============================================================
+   END OF CONFIG — game code starts here. Do not edit below.
+   ============================================================ */
+
+/* --- Protection gate ---------------------------------------- */
+;(function(){
+  const cfg = GAME_CONFIG, today = new Date(); today.setHours(0,0,0,0);
+  function fmt(s){ return new Date(s).toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); }
+  function block(h,b){ document.body.innerHTML=''; document.body.style.cssText='display:flex;align-items:center;justify-content:center;height:100vh;background:#0d0820;font-family:ui-rounded,sans-serif;color:#fff;text-align:center;padding:2rem;'; document.body.innerHTML='<div><div style="font-size:3rem;margin-bottom:1rem">🔒</div><h2 style="font-size:1.4rem;margin-bottom:.7rem;color:#a87bff">'+h+'</h2><p style="opacity:.6;line-height:1.6">'+b+'</p></div>'; throw 0; }
+  if(cfg.allowedDomain && !location.hostname.endsWith(cfg.allowedDomain)){ document.body.innerHTML=''; document.body.style.background='#000'; throw 0; }
+  if(cfg.unlockDate){ const u=new Date(cfg.unlockDate); u.setHours(0,0,0,0); if(today<u) block("This gift isn’t ready yet.","Come back on "+fmt(cfg.unlockDate)+"."); }
+  if(cfg.expiresAt){ const e=new Date(cfg.expiresAt); e.setHours(0,0,0,0); if(today>e) block("This experience has expired.","Ask "+cfg.person1.name+" to renew it."); }
+})();
+
+/* --- Name-substitution helper ------------------------------- */
+function fill(s){ return (s||'').replace(/{p1}/g,GAME_CONFIG.person1.name).replace(/{p2}/g,GAME_CONFIG.person2.name); }
+
+/* --- Populate DOM from config (runs once at startup) -------- */
+function populateHTML(){
+  const p1=GAME_CONFIG.person1, p2=GAME_CONFIG.person2, fm=GAME_CONFIG.finalMessage;
+  // titles
+  const st=document.getElementById('splashTitle'); if(st) st.textContent=GAME_CONFIG.gameTitle;
+  const ss=document.getElementById('splashSub');   if(ss) ss.textContent=GAME_CONFIG.gameSubtitle;
+  const h1=document.querySelector('header h1');    if(h1) h1.innerHTML=GAME_CONFIG.gameTitle+' <span>\xB7 '+GAME_CONFIG.gameSubtitle+'</span>';
+  // footer hints
+  const hints=document.querySelectorAll('footer .hint');
+  if(hints[0]) hints[0].innerHTML='💙 <b>'+p1.name+'</b> \xB7 W A S D';
+  if(hints[1]) hints[1].innerHTML='💜 <b>'+p2.name+'</b> \xB7 Arrow keys';
+  // pad aria-labels
+  document.querySelectorAll('.pad[data-who="n"] button').forEach(b=>b.setAttribute('aria-label',p1.name+' '+b.dataset.d));
+  document.querySelectorAll('.pad[data-who="h"] button').forEach(b=>b.setAttribute('aria-label',p2.name+' '+b.dataset.d));
+  // intro card key hints
+  const ks=document.querySelectorAll('.card .keys span');
+  if(ks[0]) ks[0].innerHTML='💙 '+p1.name+' \xB7 WASD';
+  if(ks[1]) ks[1].innerHTML='💜 '+p2.name+' \xB7 Arrows';
+  // end card
+  const eq=document.querySelector('#endcard h2');  if(eq) eq.textContent=fm.headline;
+  const sg=document.querySelector('#endcard .sig'); if(sg) sg.textContent=fm.sig;
+  const ll=fm.letterLines||[];
+  ['ll1','ll2','ll3'].forEach((id,i)=>{ const el=document.getElementById(id); if(el) el.textContent=ll[i]||''; });
+  const ll4=document.getElementById('ll4'); if(ll4) ll4.textContent=fill(fm.signoff);
+}
+populateHTML();
+
+/* =====================================================================
+   Catch My Love — Map of Us
+   A two-character emotional exploration game.
+   Engine layout:
+     1. Utils            5. Input (keyboard + touch)
+     2. Grid / world     6. Dialogue system
+     3. Fog of war       7. Particles
+     4. Characters       8. Meeting sequence + main loop
+   ===================================================================== */
+
+/* ---------- 1. Utils ---------- */
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp  = (a, b, t) => a + (b - a) * t;
+const easeInOut = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+function mulberry32(seed){
+  return function(){
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ---------- 2. Grid / world ---------- */
+const GRID = 21, T = 50, W = GRID * T;       // 21×21 maze, 1050px world
+
+/* the Map of Us — a hand-laid maze with exactly one route between the two
+   far corners, plus winding dead ends hiding small discoveries */
+const MAZE = [
+  "#####################",
+  "#.......#.....#.....#",
+  "#.#####.#.###.#.#.###",
+  "#.#...#...#...#.#...#",
+  "#.#.#.#####.#######.#",
+  "#.#.#.....#.....#...#",
+  "#.#.#####.#####.#.###",
+  "#.......#.#...#.#...#",
+  "#.#######.#.#.#.###.#",
+  "#...#...#...#.#...#.#",
+  "#####.#.#####.###.#.#",
+  "#.....#.......#...#.#",
+  "#.#############.###.#",
+  "#...#...#.......#...#",
+  "###.#.###.#########.#",
+  "#...#.....#...#.....#",
+  "#.###.#####.#.#.###.#",
+  "#.#.#.#.....#.#...#.#",
+  "#.#.#.###.###.###.#.#",
+  "#.#.......#.......#.#",
+  "#####################",
+];
+const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= GRID || ty >= GRID || MAZE[ty][tx] === "#";
+const OPEN_TOTAL = MAZE.join("").split(".").length - 1;
+const CHAR_R = 0.30;                          // character collision radius (tiles)
+function circleHitsWall(x, y){
+  const x0 = Math.floor(x - CHAR_R), x1 = Math.floor(x + CHAR_R);
+  const y0 = Math.floor(y - CHAR_R), y1 = Math.floor(y + CHAR_R);
+  for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++){
+    if(!isWall(tx, ty)) continue;
+    const cx = clamp(x, tx, tx + 1), cy = clamp(y, ty, ty + 1);
+    if((x - cx)*(x - cx) + (y - cy)*(y - cy) < CHAR_R*CHAR_R) return true;
+  }
+  return false;
+}
+const cv  = document.getElementById("game");
+const ctx = cv.getContext("2d");
+
+function rr(g, x, y, w, h, r){               // rounded rect path
+  g.beginPath();
+  g.moveTo(x+r, y);
+  g.arcTo(x+w, y,   x+w, y+h, r);
+  g.arcTo(x+w, y+h, x,   y+h, r);
+  g.arcTo(x,   y+h, x,   y,   r);
+  g.arcTo(x,   y,   x+w, y,   r);
+  g.closePath();
+}
+
+/* pre-render the world once: pastel tiles + tiny decorations */
+const worldCv = document.createElement("canvas");
+worldCv.width = worldCv.height = W;
+(function paintWorld(){
+  const g = worldCv.getContext("2d");
+  const rnd = mulberry32(20260610);
+  const bg = g.createLinearGradient(0, 0, W, W);
+  bg.addColorStop(0, "#060412"); bg.addColorStop(.5, "#080620"); bg.addColorStop(1, "#050c18");
+  g.fillStyle = bg; g.fillRect(0, 0, W, W);
+
+  // large dreamy background halos
+  for(let i = 0; i < 10; i++){
+    const x = rnd()*W, y = rnd()*W, r = 90 + rnd()*180;
+    const hg = g.createRadialGradient(x, y, 0, x, y, r);
+    hg.addColorStop(0, "rgba(60,40,130,.25)"); hg.addColorStop(1, "rgba(60,40,130,0)");
+    g.fillStyle = hg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+
+  const tileCols = ["#0e0a24","#0a1030","#0c0d28","#0a0e20","#080e22","#0c0a28"];
+  for(let ty = 0; ty < GRID; ty++){
+    for(let tx = 0; tx < GRID; tx++){
+      const x = tx*T, y = ty*T;
+      if(isWall(tx, ty)) continue;                 // walls painted in a second pass
+      g.globalAlpha = .5 + rnd()*.2;
+      g.fillStyle = tileCols[(rnd()*tileCols.length)|0];
+      rr(g, x+3, y+3, T-6, T-6, 12); g.fill();
+      g.globalAlpha = .35;
+      const hl = g.createLinearGradient(x, y, x, y+T);
+      hl.addColorStop(0, "rgba(100,80,200,.15)"); hl.addColorStop(.5, "rgba(100,80,200,0)");
+      g.fillStyle = hl; rr(g, x+3, y+3, T-6, T-6, 12); g.fill();
+      g.globalAlpha = 1;
+
+      const cx = x + T/2, cy = y + T/2, r = rnd();
+      if(r < .07){                                   // firefly glow
+        const fg = g.createRadialGradient(cx, cy, 0, cx, cy, 7);
+        fg.addColorStop(0, "rgba(160,200,255,.7)"); fg.addColorStop(1, "rgba(100,150,255,0)");
+        g.fillStyle = fg; g.beginPath(); g.arc(cx, cy, 7, 0, TAU); g.fill();
+        g.fillStyle = "rgba(200,220,255,.9)";
+        g.beginPath(); g.arc(cx, cy, 1.4, 0, TAU); g.fill();
+      } else if(r < .13){                            // sparkle
+        g.fillStyle = "rgba(255,255,255,.75)";
+        g.beginPath();
+        g.moveTo(cx, cy-6); g.quadraticCurveTo(cx, cy, cx+6, cy);
+        g.quadraticCurveTo(cx, cy, cx, cy+6); g.quadraticCurveTo(cx, cy, cx-6, cy);
+        g.quadraticCurveTo(cx, cy, cx, cy-6); g.fill();
+      } else if(r < .18){                            // moonlit sprout
+        g.strokeStyle = "rgba(80,160,130,.6)"; g.lineWidth = 2; g.lineCap = "round";
+        g.beginPath(); g.moveTo(cx, cy+6); g.quadraticCurveTo(cx, cy, cx, cy-4); g.stroke();
+        g.fillStyle = "rgba(80,180,140,.55)";
+        g.beginPath(); g.ellipse(cx-4, cy-5, 4, 2.4, -.6, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(cx+4, cy-5, 4, 2.4,  .6, 0, TAU); g.fill();
+      } else if(r < .22){                            // pebble dots
+        g.fillStyle = "rgba(60,55,120,.55)";
+        for(let p = 0; p < 3; p++){
+          g.beginPath(); g.arc(cx-8+p*8, cy+8, 2, 0, TAU); g.fill();
+        }
+      }
+    }
+  }
+
+  /* hedge walls — soft pastel garden hedges, merged into continuous shapes */
+  for(let ty = 0; ty < GRID; ty++){
+    for(let tx = 0; tx < GRID; tx++){
+      if(!isWall(tx, ty)) continue;
+      const x = tx*T, y = ty*T;
+      // shadow under the hedge
+      g.fillStyle = "rgba(0,0,30,.55)";
+      rr(g, x+2, y+8, T-4, T-6, 14); g.fill();
+      // hedge body (slightly oversized so neighbours merge)
+      const hgrad = g.createLinearGradient(x, y, x, y+T);
+      hgrad.addColorStop(0, "#1c2850"); hgrad.addColorStop(1, "#111e3e");
+      g.fillStyle = hgrad;
+      rr(g, x-1, y-1, T+2, T-2, 13); g.fill();
+      // leafy texture bumps
+      for(let i = 0; i < 4; i++){
+        const bx = x + 8 + rnd()*(T-16), by = y + 6 + rnd()*(T-20);
+        g.fillStyle = `rgba(80,100,180,${.06 + rnd()*.09})`;
+        g.beginPath(); g.arc(bx, by, 4 + rnd()*5, 0, TAU); g.fill();
+      }
+      // the occasional moonflower
+      if(rnd() < .2){
+        const bx = x + 12 + rnd()*(T-24), by = y + 10 + rnd()*(T-24);
+        g.fillStyle = "rgba(150,190,255,.65)";
+        for(let p = 0; p < 5; p++){
+          const a = p/5*TAU;
+          g.beginPath(); g.arc(bx + Math.cos(a)*3, by + Math.sin(a)*3, 2, 0, TAU); g.fill();
+        }
+        g.fillStyle = "rgba(200,220,255,.85)";
+        g.beginPath(); g.arc(bx, by, 1.6, 0, TAU); g.fill();
+      }
+    }
+  }
+})();
+
+/* exploration bookkeeping */
+let revealed, revealCount;
+function resetRevealed(){
+  revealed = Array.from({length: GRID}, () => new Array(GRID).fill(false));
+  revealCount = 0;
+}
+resetRevealed();
+
+/* ALL_ZONES — memories (photo card) + text-only zones, built from GAME_CONFIG.
+   Both sets share the same rendering + discovery logic; memory zones additionally
+   trigger the polaroid photo card overlay. */
+const ALL_ZONES = [
+  ...GAME_CONFIG.memories.map(m => ({ ...m, isMemory:true,  line:m.dialogue, a:0, done:false })),
+  ...GAME_CONFIG.zones.map(z    => ({ ...z, isMemory:false, a:0, done:false })),
+];
+function resetZones(){ ALL_ZONES.forEach(z => { z.a = 0; z.done = false; }); }
+resetZones();
+
+function drawZones(t){
+  for(const z of ALL_ZONES){
+    if(z.a <= 0) continue;
+    const x = z.x*T + T/2, y = z.y*T + T/2;
+    ctx.save();
+    ctx.globalAlpha = z.a;
+    // soft halo
+    const halo = ctx.createRadialGradient(x, y, 0, x, y, 22);
+    halo.addColorStop(0, "rgba(255,255,255,.5)"); halo.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(x, y, 22, 0, TAU); ctx.fill();
+    ctx.translate(x, y + Math.sin(t*1.5 + z.x) * 2.5);
+    ctx.globalAlpha = z.a * (.78 + .22*Math.sin(t*2 + z.y));
+
+    if(z.type === "crystal"){
+      const cg = ctx.createLinearGradient(0, -10, 0, 10);
+      cg.addColorStop(0, "#d9f2ff"); cg.addColorStop(1, "#c2a8f0");
+      ctx.fillStyle = cg;
+      ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(7,0); ctx.lineTo(0,10); ctx.lineTo(-7,0); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(0,10); ctx.moveTo(-7,0); ctx.lineTo(7,0); ctx.stroke();
+    } else if(z.type === "garden"){
+      ctx.fillStyle = "rgba(150,215,180,.85)";
+      ctx.beginPath(); ctx.arc(-8, 7, 2.4, 0, TAU); ctx.arc(8, 7, 2.4, 0, TAU); ctx.fill();
+      const hs = [[-7,1,"255,130,170"],[0,-5,"190,140,255"],[7,1,"255,160,190"]];
+      for(const [hx, hy, col] of hs){
+        ctx.save(); ctx.translate(hx, hy);
+        ctx.fillStyle = `rgba(${col},.92)`;
+        drawHeartPath(ctx, 4.5); ctx.fill();
+        ctx.restore();
+      }
+    } else if(z.type === "star"){
+      ctx.fillStyle = "rgba(255,233,168,.95)";
+      ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for(let i = 0; i < 10; i++){
+        const r = i % 2 ? 4 : 9.5, a = i/10*TAU - Math.PI/2;
+        ctx[i ? "lineTo" : "moveTo"](Math.cos(a)*r, Math.sin(a)*r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {                                       // hidden note
+      ctx.fillStyle = "rgba(255,253,248,.95)";
+      ctx.strokeStyle = "rgba(220,190,230,.9)"; ctx.lineWidth = 1.2;
+      rr(ctx, -8, -6, 16, 12, 2.5); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-8,-6); ctx.lineTo(0,1); ctx.lineTo(8,-6); ctx.stroke();
+      ctx.fillStyle = "rgba(255,130,170,.95)";
+      ctx.save(); ctx.translate(0, 1.5); drawHeartPath(ctx, 2.6); ctx.fill(); ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- 3. Fog of war ---------- */
+const FOGTEX = 1160;
+const fogTex = (function(){
+  const c = document.createElement("canvas"); c.width = c.height = FOGTEX;
+  const g = c.getContext("2d");
+  const rnd = mulberry32(7);
+  const base = g.createLinearGradient(0, 0, FOGTEX, FOGTEX);
+  base.addColorStop(0, "#0d0820"); base.addColorStop(.5, "#080d28"); base.addColorStop(1, "#060a20");
+  g.fillStyle = base; g.fillRect(0, 0, FOGTEX, FOGTEX);
+  const cols = ["30,20,80","20,15,60","25,20,70","15,25,60"];
+  for(let i = 0; i < 150; i++){
+    const x = rnd()*FOGTEX, y = rnd()*FOGTEX, r = 40 + rnd()*130;
+    const col = cols[(rnd()*cols.length)|0];
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, `rgba(${col},${.10 + rnd()*.13})`);
+    rg.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = rg; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+  }
+  for(let i = 0; i < 240; i++){
+    g.fillStyle = `rgba(150,130,220,${.06 + rnd()*.18})`;
+    g.beginPath(); g.arc(rnd()*FOGTEX, rnd()*FOGTEX, .6 + rnd()*1.6, 0, TAU); g.fill();
+  }
+  return c;
+})();
+
+const maskCv = document.createElement("canvas");           // white = revealed (permanent)
+maskCv.width = maskCv.height = W;
+const maskG = maskCv.getContext("2d");
+const fogCv = document.createElement("canvas");            // per-frame composite
+fogCv.width = fogCv.height = W;
+const fogG = fogCv.getContext("2d");
+let fogAlpha = 1;
+
+function revealAt(x, y, dt, radius = 2.2, strength = 4){
+  const px = x*T, py = y*T, r = radius*T;
+  const a = Math.min(.14, dt*strength);
+  const g = maskG.createRadialGradient(px, py, 0, px, py, r);
+  g.addColorStop(0,   `rgba(255,255,255,${a})`);
+  g.addColorStop(.55, `rgba(255,255,255,${a})`);
+  g.addColorStop(1,   "rgba(255,255,255,0)");
+  maskG.fillStyle = g;
+  maskG.beginPath(); maskG.arc(px, py, r, 0, TAU); maskG.fill();
+}
+function markRevealed(x, y, radius = 2.0){
+  const x0 = Math.max(0, Math.floor(x - radius)), x1 = Math.min(GRID-1, Math.ceil(x + radius));
+  const y0 = Math.max(0, Math.floor(y - radius)), y1 = Math.min(GRID-1, Math.ceil(y + radius));
+  for(let ty = y0; ty <= y1; ty++) for(let tx = x0; tx <= x1; tx++){
+    if(!revealed[ty][tx] && !isWall(tx, ty) && Math.hypot(tx + .5 - x, ty + .5 - y) < radius){
+      revealed[ty][tx] = true; revealCount++;
+    }
+  }
+}
+function drawFog(t){
+  if(fogAlpha <= 0.002) return;
+  fogG.globalCompositeOperation = "source-over";
+  fogG.clearRect(0, 0, W, W);
+  const ox = -55 + Math.sin(t*.06)*50, oy = -55 + Math.cos(t*.05)*50;  // slow mist drift
+  fogG.drawImage(fogTex, REDUCED ? -55 : ox, REDUCED ? -55 : oy);
+  fogG.globalCompositeOperation = "destination-out";
+  fogG.drawImage(maskCv, 0, 0);
+  ctx.globalAlpha = fogAlpha * .97;
+  ctx.drawImage(fogCv, 0, 0);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 4. Characters ---------- */
+function makeChar(o){
+  return Object.assign({
+    vx:0, vy:0, phase:Math.random()*TAU, nextBlink:2 + Math.random()*3
+  }, o);
+}
+let nipul, nihara;
+function resetChars(){
+  const c1=GAME_CONFIG.person1, c2=GAME_CONFIG.person2;
+  nipul  = makeChar({ name:c1.name, who:c1.who, x:c1.startX, y:c1.startY,
+    speed:c1.speed, accel:c1.accel, glow:c1.glowRGB, tint:c1.tint, walk:0, surpriseT:0, mood:"normal" });
+  nihara = makeChar({ name:c2.name, who:c2.who, x:c2.startX, y:c2.startY,
+    speed:c2.speed, accel:c2.accel, glow:c2.glowRGB, tint:c2.tint, walk:0, surpriseT:0, mood:"normal" });
+}
+resetChars();
+
+function moveChar(c, k, dt){
+  let dx = (k.right ? 1 : 0) - (k.left ? 1 : 0);
+  let dy = (k.down  ? 1 : 0) - (k.up   ? 1 : 0);
+  const len = Math.hypot(dx, dy) || 1;
+  dx /= len; dy /= len;
+  const s = Math.min(1, c.accel * dt);
+  c.vx += (dx * c.speed - c.vx) * s;
+  c.vy += (dy * c.speed - c.vy) * s;
+  // axis-separated movement so characters slide gently along the hedges
+  const nx = clamp(c.x + c.vx * dt, .45, GRID - .45);
+  if(!circleHitsWall(nx, c.y)) c.x = nx; else c.vx *= .1;
+  const ny = clamp(c.y + c.vy * dt, .45, GRID - .45);
+  if(!circleHitsWall(c.x, ny)) c.y = ny; else c.vy *= .1;
+}
+
+/* ---- human-like cartoon characters (pure canvas) ----
+   anchored at the tile centre; ~46px tall with walk cycle, breathing,
+   blinking, hair/skirt sway and happy / surprised expressions */
+const SKIN = "#ffdcc0", SKIN_SHADE = "#f3c4a5";
+
+function charPose(c, t, dt){
+  const spd = Math.hypot(c.vx, c.vy);
+  const moving = spd > .5;
+  c.walk += spd * dt * 3.4;
+  c.surpriseT = Math.max(0, c.surpriseT - dt);
+  c.nextBlink -= dt;
+  const blinking = c.nextBlink < 0;
+  if(c.nextBlink < -.13) c.nextBlink = 2.2 + Math.random()*3.4;
+  return {
+    spd, moving, blinking,
+    amt: clamp(spd / c.speed, 0, 1),                       // walk intensity
+    bounce: moving ? Math.abs(Math.sin(c.walk * 2)) * 1.8 : 0,
+    breath: Math.sin(t*1.9 + c.phase),                     // idle breathing
+    sway: clamp(-c.vx * 1.3, -3, 3) + Math.sin(t*2.1 + c.phase) * .7,  // hair/skirt
+    lean: clamp(c.vx * .03, -.16, .16),
+  };
+}
+
+function drawFace(c, p, mood){
+  // eyes at (±3.3,-15) on the head; brows, blush, mouth by mood
+  const happy = mood === "happy", surprised = mood === "surprised";
+  ctx.fillStyle = "#473a5c";
+  ctx.strokeStyle = "#473a5c"; ctx.lineCap = "round";
+  if(happy && !p.blinking){
+    ctx.lineWidth = 1.6;                                   // closed happy arcs ∩∩
+    ctx.beginPath(); ctx.arc(-3.3, -14.6, 2.1, Math.PI, TAU); ctx.stroke();
+    ctx.beginPath(); ctx.arc( 3.3, -14.6, 2.1, Math.PI, TAU); ctx.stroke();
+  } else {
+    const ey = p.blinking ? .22 : 1;
+    const er = surprised ? 2.3 : 1.7;
+    ctx.beginPath(); ctx.ellipse(-3.3, -15, er, (er + .7)*ey, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.ellipse( 3.3, -15, er, (er + .7)*ey, 0, 0, TAU); ctx.fill();
+    if(!p.blinking){
+      ctx.fillStyle = "rgba(255,255,255,.95)";
+      ctx.beginPath(); ctx.arc(-2.7, -15.8, .7, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc( 3.9, -15.8, .7, 0, TAU); ctx.fill();
+    }
+  }
+  // brows — raised when surprised
+  ctx.lineWidth = 1.2; ctx.strokeStyle = "#473a5c";
+  const by = surprised ? -19.6 : -18.3;
+  ctx.beginPath(); ctx.moveTo(-4.6, by); ctx.quadraticCurveTo(-3.3, by - 1, -1.9, by); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo( 1.9, by); ctx.quadraticCurveTo( 3.3, by - 1,  4.6, by); ctx.stroke();
+  // blush
+  ctx.fillStyle = c.who === "girl" ? "rgba(255,140,175,.5)" : "rgba(255,150,160,.35)";
+  ctx.beginPath(); ctx.ellipse(-5.6, -11.8, 2, 1.2, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( 5.6, -11.8, 2, 1.2, 0, 0, TAU); ctx.fill();
+  // mouth
+  if(surprised){
+    ctx.fillStyle = "#5c4256";
+    ctx.beginPath(); ctx.ellipse(0, -10.6, 1.5, 2, 0, 0, TAU); ctx.fill();
+  } else if(happy){
+    ctx.fillStyle = "#5c4256";
+    ctx.beginPath(); ctx.arc(0, -11.4, 2.4, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(255,150,160,.8)";
+    ctx.beginPath(); ctx.arc(0, -10.2, 1.2, 0, Math.PI); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#5c4256"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(0, -12.2, 2.2, .15*Math.PI, .85*Math.PI); ctx.stroke();
+  }
+}
+
+function drawLegsArms(c, p, skinArms, sleeve){
+  const lift = p.moving ? 1 : 0;
+  // legs: hips (±3,+6) → feet around +20
+  for(const s of [-1, 1]){
+    const ph = Math.sin(c.walk + (s > 0 ? Math.PI : 0));
+    const fx = s*3 + ph * 4.5 * p.amt;
+    const fy = 20 - Math.max(0, ph) * 2.6 * lift;
+    ctx.strokeStyle = c.who === "girl" ? SKIN : "#5a5174";   // bare legs vs trousers
+    ctx.lineWidth = 4.6; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(s*3, 7); ctx.quadraticCurveTo(s*3, 14, fx, fy); ctx.stroke();
+    ctx.fillStyle = c.who === "girl" ? "#e8b6d8" : "#4a4160";  // shoes
+    ctx.beginPath(); ctx.ellipse(fx, fy + 1.2, 3.4, 2, 0, 0, TAU); ctx.fill();
+  }
+  // arms: shoulders (±7,-3), swinging opposite to legs
+  for(const s of [-1, 1]){
+    const ph = Math.sin(c.walk + (s > 0 ? 0 : Math.PI));
+    const swing = p.moving ? ph * .55 * p.amt : p.breath * .06;
+    ctx.save();
+    ctx.translate(s*7, -3);
+    ctx.rotate(s * .18 + swing);
+    ctx.strokeStyle = sleeve; ctx.lineWidth = 4.2; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 5); ctx.stroke();
+    ctx.strokeStyle = skinArms; ctx.lineWidth = 3.6;
+    ctx.beginPath(); ctx.moveTo(0, 5); ctx.lineTo(0, 10.5); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawNipul(c, p, mood){
+  // legs + arms behind torso
+  drawLegsArms(c, p, SKIN, "#5e97ff");
+  // t-shirt (breathing handled by caller's scale)
+  const tg = ctx.createLinearGradient(0, -7, 0, 8);
+  tg.addColorStop(0, "#79aaff"); tg.addColorStop(1, "#4d86f2");
+  ctx.fillStyle = tg;
+  rr(ctx, -8, -7, 16, 14, 5); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1; ctx.stroke();
+  // shirt says his name
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "700 5.2px ui-rounded, 'Trebuchet MS', sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(GAME_CONFIG.person1.name, 0, .8);
+  ctx.textBaseline = "alphabetic";
+  // shorts
+  ctx.fillStyle = "#4a4160";
+  rr(ctx, -7, 5.5, 14, 5.5, 3); ctx.fill();
+  // head + neck
+  ctx.fillStyle = SKIN_SHADE; ctx.fillRect(-1.8, -9.5, 3.6, 3);
+  ctx.fillStyle = SKIN;
+  ctx.beginPath(); ctx.arc(0, -14, 8.4, 0, TAU); ctx.fill();
+  // ears
+  ctx.beginPath(); ctx.arc(-8.2, -14, 1.6, 0, TAU); ctx.arc(8.2, -14, 1.6, 0, TAU); ctx.fill();
+  // black hair — back cap + windblown fringe
+  ctx.fillStyle = "#2b2433";
+  ctx.beginPath(); ctx.arc(0, -15.4, 8.8, Math.PI*.96, Math.PI*2.04); ctx.fill();
+  const hs = p.sway;
+  ctx.beginPath();
+  ctx.moveTo(-8.6, -15.5);
+  ctx.quadraticCurveTo(-7 + hs*.5, -22.5, -2.5 + hs, -22.8);
+  ctx.lineTo(-3.6 + hs*.6, -18.2);
+  ctx.lineTo(-.5 + hs, -21.8);
+  ctx.lineTo(.8 + hs*.6, -18.4);
+  ctx.lineTo(3.4 + hs, -21.6);
+  ctx.quadraticCurveTo(7.5 + hs*.5, -20.5, 8.6, -15.5);
+  ctx.quadraticCurveTo(6, -18.6, 3.8, -17.4);
+  ctx.quadraticCurveTo(0, -19.2, -4.2, -17.2);
+  ctx.quadraticCurveTo(-7, -18.4, -8.6, -15.5);
+  ctx.closePath(); ctx.fill();
+  // side tufts
+  ctx.beginPath(); ctx.ellipse(-8, -16.5 , 1.6, 3, .3, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( 8, -16.5, 1.6, 3, -.3, 0, TAU); ctx.fill();
+  drawFace(c, p, mood);
+}
+
+function drawNihara(c, p, mood){
+  const hs = p.sway;
+  // long flowing hair, drawn behind everything
+  ctx.fillStyle = "#5d4458";
+  ctx.beginPath();
+  ctx.moveTo(0, -23);
+  ctx.quadraticCurveTo(-11, -20, -10.5 + hs*.6, -8);
+  ctx.quadraticCurveTo(-12 + hs*1.4, 1, -9 + hs*1.8, 8.5);
+  ctx.quadraticCurveTo(-4, 11, 0 + hs*.6, 9.5);
+  ctx.quadraticCurveTo(4, 11, 9 + hs*1.8, 8.5);
+  ctx.quadraticCurveTo(12 + hs*1.4, 1, 10.5 + hs*.6, -8);
+  ctx.quadraticCurveTo(11, -20, 0, -23);
+  ctx.closePath(); ctx.fill();
+  drawLegsArms(c, p, SKIN, "#e3d0ff");
+  // pastel dress — bodice + swaying skirt
+  ctx.fillStyle = "#e3d0ff";
+  rr(ctx, -7, -7, 14, 10, 5); ctx.fill();
+  // name on bodice
+  ctx.fillStyle = "rgba(160,120,220,.9)";
+  ctx.font = "700 4.6px ui-rounded, 'Trebuchet MS', sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(GAME_CONFIG.person2.name.toUpperCase(), 0, -2.2);
+  ctx.textBaseline = "alphabetic";
+  const sk = ctx.createLinearGradient(0, 1, 0, 13);
+  sk.addColorStop(0, "#ffd9e8"); sk.addColorStop(1, "#ffc6dd");
+  ctx.fillStyle = sk;
+  ctx.beginPath();
+  ctx.moveTo(-7, 1);
+  ctx.quadraticCurveTo(-11 + hs, 9, -10 + hs*1.3, 12.5);
+  ctx.quadraticCurveTo(0 + hs*.5, 15.5, 10 + hs*1.3, 12.5);
+  ctx.quadraticCurveTo(11 + hs, 9, 7, 1);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.1;
+  ctx.beginPath(); ctx.moveTo(-9.4 + hs*1.3, 11.6); ctx.quadraticCurveTo(0 + hs*.5, 14.4, 9.4 + hs*1.3, 11.6); ctx.stroke();
+  // tiny heart on the bodice
+  ctx.fillStyle = "rgba(255,140,180,.9)";
+  ctx.save(); ctx.translate(0, -3.5); drawHeartPath(ctx, 2); ctx.fill(); ctx.restore();
+  // head + neck
+  ctx.fillStyle = SKIN_SHADE; ctx.fillRect(-1.8, -9.5, 3.6, 3);
+  ctx.fillStyle = SKIN;
+  ctx.beginPath(); ctx.arc(0, -14, 8.2, 0, TAU); ctx.fill();
+  // front hair — soft parted fringe + face-framing strands
+  ctx.fillStyle = "#5d4458";
+  ctx.beginPath();
+  ctx.moveTo(-8.4, -14);
+  ctx.quadraticCurveTo(-8.8, -23.4, 0, -23.2);
+  ctx.quadraticCurveTo(8.8, -23.4, 8.4, -14);
+  ctx.quadraticCurveTo(7.6, -19.8, 1.6, -19.6);
+  ctx.quadraticCurveTo(0, -18.2, -1.6, -19.6);
+  ctx.quadraticCurveTo(-7.6, -19.8, -8.4, -14);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-8 + hs*.3, -11, 1.8, 5.5, .06, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.ellipse( 8 + hs*.3, -11, 1.8, 5.5, -.06, 0, TAU); ctx.fill();
+  // little star clip
+  ctx.fillStyle = "#ffe9a8";
+  ctx.save(); ctx.translate(5.6, -20.6); ctx.rotate(.3);
+  ctx.beginPath();
+  for(let i = 0; i < 10; i++){
+    const r = i % 2 ? 1.1 : 2.4, a = i/10*TAU - Math.PI/2;
+    ctx[i ? "lineTo" : "moveTo"](Math.cos(a)*r, Math.sin(a)*r);
+  }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+  drawFace(c, p, mood);
+}
+
+function drawChar(c, t, dt){
+  const p = charPose(c, t, dt);
+  const px = c.x*T, py = c.y*T;
+  let mood = c.mood;
+  if(c.surpriseT > 0) mood = "surprised";
+
+  // soft personal glow at the feet
+  const gl = ctx.createRadialGradient(px, py + 14, 4, px, py + 14, 42);
+  gl.addColorStop(0, `rgba(${c.glow},.45)`); gl.addColorStop(1, `rgba(${c.glow},0)`);
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(px, py + 14, 42, 0, TAU); ctx.fill();
+  // contact shadow
+  ctx.fillStyle = "rgba(120,95,150,.18)";
+  ctx.beginPath(); ctx.ellipse(px, py + 21, 10, 3, 0, 0, TAU); ctx.fill();
+
+  ctx.save();
+  ctx.translate(px, py - p.bounce);
+  ctx.rotate(p.lean);
+  const br = 1 + (p.moving ? 0 : p.breath * .015);          // breathing
+  ctx.scale(1, br);
+  if(c.who === "boy") drawNipul(c, p, mood); else drawNihara(c, p, mood);
+  ctx.restore();
+
+  // floating name above the head
+  ctx.font = "600 12px ui-rounded, 'Trebuchet MS', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.fillText(c.name, px, py - 28.5);
+  ctx.fillStyle = c.tint;
+  ctx.globalAlpha = .9;
+  ctx.fillText(c.name, px, py - 29.5);
+  ctx.globalAlpha = 1;
+}
+
+/* ---------- 5. Input ---------- */
+const inp = {
+  n: { up:0, down:0, left:0, right:0 },
+  h: { up:0, down:0, left:0, right:0 },
+};
+const KEYMAP = {
+  KeyW:["n","up"], KeyA:["n","left"], KeyS:["n","down"], KeyD:["n","right"],
+  ArrowUp:["h","up"], ArrowLeft:["h","left"], ArrowDown:["h","down"], ArrowRight:["h","right"],
+};
+addEventListener("keydown", e => {
+  const m = KEYMAP[e.code];
+  if(m){ inp[m[0]][m[1]] = 1; e.preventDefault(); }
+});
+addEventListener("keyup", e => {
+  const m = KEYMAP[e.code];
+  if(m){ inp[m[0]][m[1]] = 0; e.preventDefault(); }
+});
+addEventListener("blur", () => {
+  for(const w of ["n","h"]) for(const d in inp[w]) inp[w][d] = 0;
+});
+document.querySelectorAll(".pad").forEach(pad => {
+  const who = pad.dataset.who;
+  pad.querySelectorAll("button").forEach(btn => {
+    const d = btn.dataset.d;
+    const on  = e => { e.preventDefault(); inp[who][d] = 1; };
+    const off = e => { e.preventDefault(); inp[who][d] = 0; };
+    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerup", off);
+    btn.addEventListener("pointercancel", off);
+    btn.addEventListener("pointerleave", off);
+    btn.addEventListener("contextmenu", e => e.preventDefault());
+  });
+});
+
+/* ---------- 6. Dialogue system ---------- */
+const bubbleN = document.getElementById("bubbleN");
+const bubbleH = document.getElementById("bubbleH");
+function say(who, text, dur = 3.4){
+  const el = who === "n" ? bubbleN : bubbleH;
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove("show"), dur*1000);
+}
+function placeBubble(el, c){
+  const stage = document.getElementById("stage");
+  const rect  = stage.getBoundingClientRect();
+
+  // character position in canvas space → fraction of canvas → pixel in stage → viewport pixel
+  const fx = ((c.x * T - cam.cx) * cam.z + W / 2) / W;
+  const fy = ((c.y * T - cam.cy) * cam.z + W / 2) / W;
+
+  const vx = rect.left + fx * rect.width;
+  const vy = rect.top  + fy * rect.height;
+
+  // clamp so the bubble never leaves the screen horizontally
+  const bubbleW = el.offsetWidth || 160;
+  const margin  = 10;
+  const clampedX = Math.max(bubbleW / 2 + margin,
+                   Math.min(window.innerWidth - bubbleW / 2 - margin, vx));
+
+  el.style.left = clampedX + "px";
+  el.style.top  = vy + "px";
+}
+
+// LINES built from GAME_CONFIG — {p1}/{p2} substituted at display time via fill()
+const LINES = (function(){
+  const d=GAME_CONFIG.dialogue;
+  return {
+    far:  { n:d.far.p1,  h:d.far.p2  },
+    mid:  { n:d.mid.p1,  h:d.mid.p2  },
+    near: { n:d.near.p1, h:d.near.p2 },
+  };
+})();
+
+let lastTier = "far", nextTalk = 4, talkTurn = "n", lastSayT = -9;
+function tierFor(d){ return d > 11 ? "far" : d > 5.5 ? "mid" : "near"; }
+function ambientDialogue(t, dist){
+  const tier = tierFor(dist);
+  if(tier !== lastTier && t - lastSayT > 2){
+    if(tier === "near"){ nipul.surpriseT = 2.6; }
+    const pool = LINES[tier][talkTurn];
+    say(talkTurn, fill(pool[(Math.random()*pool.length)|0]));
+    talkTurn = talkTurn === "n" ? "h" : "n";
+    lastTier = tier; lastSayT = t; nextTalk = t + 7 + Math.random()*4;
+    return;
+  }
+  lastTier = tier;
+  if(t > nextTalk){
+    const pool = LINES[tier][talkTurn];
+    say(talkTurn, fill(pool[(Math.random()*pool.length)|0]));
+    talkTurn = talkTurn === "n" ? "h" : "n";
+    lastSayT = t; nextTalk = t + 7 + Math.random()*4.5;
+  }
+}
+
+/* ---------- 6b. Photo memory card ---------- */
+const memCardEl       = document.getElementById("memcard");
+const memCardImg      = document.getElementById("memcardImg");
+const memCardFallback = document.getElementById("memcardFallback");
+const memCardCaption  = document.getElementById("memcardCaption");
+const memCardNum      = document.getElementById("memcardNum");
+const memCardBtn      = document.getElementById("memcardBtn");
+
+// Preload all memory photos so cards open instantly
+const MEM_IMGS = {};
+GAME_CONFIG.memories.forEach(m => {
+  const img = new Image();
+  img.src = m.photo;
+  MEM_IMGS[m.photo] = img;
+});
+
+function showMemCard(zone){
+  const idx = GAME_CONFIG.memories.findIndex(m => m.x===zone.x && m.y===zone.y);
+  const mem = GAME_CONFIG.memories[idx];
+  // Caption + counter
+  memCardCaption.textContent = mem.caption;
+  memCardNum.textContent     = "Memory " + (idx+1) + " of " + GAME_CONFIG.memories.length;
+  // Photo or fallback
+  const img = MEM_IMGS[mem.photo];
+  if(img && img.complete && img.naturalWidth > 0){
+    memCardImg.src          = mem.photo;
+    memCardImg.style.display     = "block";
+    memCardFallback.style.display = "none";
+  } else {
+    memCardImg.style.display     = "none";
+    memCardFallback.style.background = mem.fallbackColor;
+    memCardFallback.style.display = "flex";
+  }
+  state = "memory";
+  memCardEl.classList.remove("hidden");
+  pixelSay('wave');
+}
+
+function dismissMemCard(){
+  if(state !== "memory") return;
+  state = "playing";
+  memCardEl.classList.add("hidden");
+  pixelSay('idle');
+}
+
+memCardBtn.addEventListener("click", dismissMemCard);
+addEventListener("keydown", e => {
+  if(state === "memory" && (e.key === "Escape" || e.key === " " || e.key === "Enter")){
+    e.preventDefault(); dismissMemCard();
+  }
+});
+// Tap anywhere on the overlay (outside the card) also dismisses
+memCardEl.addEventListener("click", e => { if(e.target === memCardEl) dismissMemCard(); });
+
+/* ---------- 7. Particles ---------- */
+const parts = [];
+const PMUL = REDUCED ? .35 : 1;
+function spawn(p){ if(parts.length < 600) parts.push(p); }
+function dust(x, y){
+  spawn({ type:"dust", x, y, vx:(Math.random()-.5)*16, vy:(Math.random()-.5)*16 - 6,
+    life:0, max:.9 + Math.random()*.5, s:2 + Math.random()*2.5 });
+}
+function sparkle(x, y, col = "255,255,255"){
+  spawn({ type:"star", x, y, vx:(Math.random()-.5)*10, vy:-8 - Math.random()*14,
+    life:0, max:1.2 + Math.random()*.8, s:3 + Math.random()*4, col, rot:Math.random()*TAU, vr:(Math.random()-.5)*2 });
+}
+function heart(x, y, big = false){
+  spawn({ type:"heart", x, y,
+    vx:(Math.random()-.5)*(big ? 130 : 30), vy:-40 - Math.random()*(big ? 120 : 40),
+    life:0, max:1.6 + Math.random()*1.2, s:(big ? 7 : 4.5) + Math.random()*4,
+    col: Math.random() < .5 ? "255,130,170" : "190,140,255",
+    rot:(Math.random()-.5)*.8, vr:(Math.random()-.5)*1.6 });
+}
+function burst(x, y){
+  const n = Math.round(26 * PMUL);
+  for(let i = 0; i < n; i++) heart(x + (Math.random()-.5)*30, y + (Math.random()-.5)*30, true);
+  for(let i = 0; i < n; i++) sparkle(x + (Math.random()-.5)*60, y + (Math.random()-.5)*60,
+    Math.random() < .5 ? "255,235,170" : "255,255,255");
+}
+function drawHeartPath(g, s){
+  g.beginPath();
+  g.moveTo(0, s*.32);
+  g.bezierCurveTo( s*.5, -s*.3,  s*1.05, s*.45, 0, s*1.05);
+  g.bezierCurveTo(-s*1.05, s*.45, -s*.5, -s*.3, 0, s*.32);
+  g.closePath();
+}
+function updateParticles(dt){
+  for(let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i];
+    p.life += dt;
+    if(p.life >= p.max){ parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if(p.type === "heart") p.vy += 14 * dt;
+    if(p.rot !== undefined) p.rot += (p.vr || 0) * dt;
+  }
+}
+function drawParticles(){
+  for(const p of parts){
+    const k = p.life / p.max;
+    const a = k < .15 ? k/.15 : 1 - (k - .15)/.85;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if(p.type === "dust"){
+      ctx.fillStyle = `rgba(255,255,255,${.5*a})`;
+      ctx.beginPath(); ctx.arc(0, 0, p.s*(1 + k*.6), 0, TAU); ctx.fill();
+    } else if(p.type === "star"){
+      ctx.rotate(p.rot); const s = p.s;
+      ctx.fillStyle = `rgba(${p.col},${.9*a})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0);
+      ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0);
+      ctx.quadraticCurveTo(0, 0, 0, -s); ctx.fill();
+    } else {                                    // heart
+      ctx.rotate(p.rot);
+      ctx.fillStyle = `rgba(${p.col},${.92*a})`;
+      drawHeartPath(ctx, p.s); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* ---------- connection hint line ---------- */
+function drawConnection(t, dist){
+  if(dist >= 10) return;
+  const a = 1 - dist/10;
+  const x1 = nipul.x*T, y1 = nipul.y*T, x2 = nihara.x*T, y2 = nihara.y*T;
+  const mx = (x1+x2)/2, my = (y1+y2)/2;
+  const dx = x2-x1, dy = y2-y1, len = Math.hypot(dx,dy) || 1;
+  const nx = -dy/len, ny = dx/len;                       // perpendicular
+  const lift = Math.sin(t*.8) * 26 * a;
+  const cx = mx + nx*lift, cyy = my + ny*lift;
+
+  const grad = ctx.createLinearGradient(x1, y1, x2, y2);
+  grad.addColorStop(0, `rgba(110,160,255,${.18 + .5*a})`);
+  grad.addColorStop(1, `rgba(185,145,255,${.18 + .5*a})`);
+  ctx.save();
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 1.6 + 2.4*a;
+  ctx.lineCap = "round";
+  ctx.setLineDash([3, 11]);
+  ctx.lineDashOffset = -t*40;
+  ctx.shadowColor = "rgba(220,190,255,.8)";
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.quadraticCurveTo(cx, cyy, x2, y2);
+  ctx.stroke();
+  ctx.restore();
+
+  if(dist < 6){                                          // a little heart travels the thread
+    const u = (t*.35) % 1, v = 1-u;
+    const hx = v*v*x1 + 2*v*u*cx + u*u*x2;
+    const hy = v*v*y1 + 2*v*u*cyy + u*u*y2;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.fillStyle = `rgba(255,140,180,${.5 + .4*a})`;
+    drawHeartPath(ctx, 4 + 2*a); ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* ---------- 8. Game state, camera, meeting sequence, main loop ---------- */
+function pixelSay(anim){
+  const f=document.getElementById('pixel-companion');
+  if(f&&f.contentWindow) f.contentWindow.postMessage({type:'pixel-animation',animation:anim},'*');
+}
+function setPixelMode(mode){
+  const f=document.getElementById('pixel-companion');
+  if(!f)return;
+  f.classList.remove('story-mode','play-mode');
+  if(mode) f.classList.add(mode);
+}
+
+let state = "intro";          // intro → playing → meeting → celebrate
+let startT = 0, playSeconds = 0;
+let meet = null, meetT = 0, celebT = 0, burstsDone = 0, endShown = false;
+let ambientTimer = 0, hudTimer = 0;
+let cam = { z:1, cx:W/2, cy:W/2 };           // slow zoom toward the reunion
+
+const memoryEl = document.getElementById("memory");
+const introEl  = document.getElementById("intro");
+const endEl    = document.getElementById("endcard");
+const statsEl  = document.getElementById("stats");
+
+document.getElementById("begin").addEventListener("click", ()=>{});
+addEventListener("keydown", e => { if(state === "intro" && e.code === "Enter") startGame(); });
+document.getElementById("replay").addEventListener("click", resetGame);
+
+function startGame(){
+  if(state !== "intro") return;
+  state = "playing";
+  introEl.classList.add("hidden");
+  startT = performance.now();
+  setPixelMode('play-mode');
+  pixelSay('wave');
+  setTimeout(()=>pixelSay('idle'), 3500);
+  setTimeout(() => say("n", fill(GAME_CONFIG.dialogue.onStart.p1)), 900);
+  setTimeout(() => say("h", fill(GAME_CONFIG.dialogue.onStart.p2)), 3400);
+}
+function resetGame(){
+  maskG.clearRect(0, 0, W, W);
+  resetRevealed(); resetZones(); resetChars();
+  parts.length = 0;
+  fogAlpha = 1; meet = null; meetT = 0; celebT = 0; burstsDone = 0; endShown = false;
+  lastTier = "far"; nextTalk = 4; talkTurn = "n"; lastSayT = -9;
+  cam = { z:1, cx:W/2, cy:W/2 };
+  bubbleN.classList.remove("show"); bubbleH.classList.remove("show");
+  document.body.classList.remove("celebrate");
+  endEl.classList.add("hidden");
+  memCardEl.classList.add("hidden");
+  ["ll1","ll2","ll3","ll4"].forEach(id=>document.getElementById(id).classList.remove("reveal"));
+  state = "playing";
+  startT = performance.now();
+  pixelSay('wave');
+  setTimeout(()=>pixelSay('idle'), 3000);
+  setTimeout(() => say("h", fill(GAME_CONFIG.dialogue.onReplay.p2)), 800);
+}
+
+function startMeeting(){
+  state = "meeting"; meetT = 0;
+  playSeconds = (performance.now() - startT) / 1000;
+  bubbleN.classList.remove("show"); bubbleH.classList.remove("show");
+  nihara.mood = "happy";
+  pixelSay('love');
+  nipul.mood = "normal"; nipul.surpriseT = 1.2;           // 😳 first, then 😊
+  const mx = (nipul.x + nihara.x)/2, my = (nipul.y + nihara.y)/2;
+  let dx = nihara.x - nipul.x, dy = nihara.y - nipul.y;
+  const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+  meet = {
+    mx, my,
+    n0:{x:nipul.x, y:nipul.y}, h0:{x:nihara.x, y:nihara.y},
+    nT:{x:mx - dx*.30, y:my - dy*.30}, hT:{x:mx + dx*.30, y:my + dy*.30},
+    walkDur: clamp(len / 1.5, .5, 1.2),                   // they walk, not teleport
+  };
+}
+
+function update(t, dt){
+  if(state === "memory") return; // paused while photo card is open
+  if(state === "playing"){
+    moveChar(nipul, inp.n, dt);
+    moveChar(nihara, inp.h, dt);
+
+    revealAt(nipul.x, nipul.y, dt);
+    revealAt(nihara.x, nihara.y, dt);
+    markRevealed(nipul.x, nipul.y);
+    markRevealed(nihara.x, nihara.y);
+
+    // footstep dust
+    for(const c of [nipul, nihara]){
+      if(Math.hypot(c.vx, c.vy) > 1.6 && Math.random() < dt*9*PMUL)
+        dust(c.x*T - c.vx*4, c.y*T - c.vy*4 + 18);
+    }
+    // ambient sparkles on remembered ground
+    ambientTimer -= dt;
+    if(ambientTimer < 0){
+      ambientTimer = .5 / PMUL;
+      for(let tries = 0; tries < 6; tries++){
+        const tx = (Math.random()*GRID)|0, ty = (Math.random()*GRID)|0;
+        if(!isWall(tx, ty) && revealed[ty][tx]){ sparkle(tx*T + Math.random()*T, ty*T + Math.random()*T); break; }
+      }
+    }
+    // discoveries along the way
+    for(const z of ALL_ZONES){
+      if(revealed[z.y][z.x]) z.a = Math.min(1, z.a + dt*.8);
+      if(!z.done){
+        for(const c of [nipul, nihara]){
+          if(Math.floor(c.x) === z.x && Math.floor(c.y) === z.y && revealed[z.y][z.x]){
+            z.done = true;
+            say(c === nipul ? "n" : "h", fill(z.line), 4);
+            lastSayT = t; nextTalk = t + 8;
+            for(let i = 0; i < 6*PMUL; i++) sparkle(z.x*T + T/2, z.y*T + T/2, "255,225,170");
+            if(z.type === "garden") for(let i = 0; i < 4*PMUL; i++) heart(z.x*T + T/2, z.y*T + T/2);
+            if(z.isMemory) showMemCard(z); // pause + show polaroid card
+            break;
+          }
+        }
+      }
+    }
+
+    const dist = Math.hypot(nipul.x - nihara.x, nipul.y - nihara.y);
+    nipul.mood = nihara.mood = dist < 5.5 ? "happy" : "normal";
+    ambientDialogue(t, dist);
+
+    // they meet when truly together — same path cell or adjacent open cells
+    const ntx = Math.floor(nipul.x), nty = Math.floor(nipul.y);
+    const htx = Math.floor(nihara.x), hty = Math.floor(nihara.y);
+    const adjacent = Math.abs(ntx - htx) + Math.abs(nty - hty) <= 1;
+    if(dist < 1.0 && adjacent) startMeeting();
+  }
+
+  else if(state === "meeting"){
+    meetT += dt;
+    const k = easeInOut(clamp(meetT / meet.walkDur, 0, 1)); // they walk to each other
+    const pnx = lerp(meet.n0.x, meet.nT.x, k), pny = lerp(meet.n0.y, meet.nT.y, k);
+    const phx = lerp(meet.h0.x, meet.hT.x, k), phy = lerp(meet.h0.y, meet.hT.y, k);
+    // feed real velocity so the walk cycle and lean animate naturally
+    nipul.vx  = (pnx - nipul.x)/Math.max(dt,.001);  nipul.vy  = (pny - nipul.y)/Math.max(dt,.001);
+    nihara.vx = (phx - nihara.x)/Math.max(dt,.001); nihara.vy = (phy - nihara.y)/Math.max(dt,.001);
+    if(k >= 1){ nipul.vx = nipul.vy = nihara.vx = nihara.vy = 0; nipul.mood = "happy"; }
+    nipul.x = pnx; nipul.y = pny; nihara.x = phx; nihara.y = phy;
+
+    revealAt(meet.mx, meet.my, dt, 3.4, 5);
+    if(Math.random() < dt*10*PMUL) sparkle(meet.mx*T + (Math.random()-.5)*60, meet.my*T + (Math.random()-.5)*60);
+    if(meetT > meet.walkDur + .8){                         // pause complete → celebrate
+      state = "celebrate"; celebT = 0;
+      document.body.classList.add("celebrate");
+      for(let ty = 0; ty < GRID; ty++) for(let tx = 0; tx < GRID; tx++)
+        if(!revealed[ty][tx] && !isWall(tx, ty)){ revealed[ty][tx] = true; revealCount++; }
+      say("n", fill(GAME_CONFIG.dialogue.onMeet.p1), 5);
+    setTimeout(() => say("h", fill(GAME_CONFIG.dialogue.onMeet.p2), 5), GAME_CONFIG.dialogue.onMeet.p2Delay);
+    }
+  }
+
+  else if(state === "celebrate"){
+    celebT += dt;
+    fogAlpha = Math.max(0, 1 - celebT / 2.3);
+    // pastel light spreading from the meeting point, carved into the memory mask
+    const g = maskG.createRadialGradient(meet.mx*T, meet.my*T, 0, meet.mx*T, meet.my*T, 80 + celebT*520);
+    g.addColorStop(0, "rgba(255,255,255,.2)"); g.addColorStop(1, "rgba(255,255,255,0)");
+    maskG.fillStyle = g; maskG.fillRect(0, 0, W, W);
+
+    // slow camera zoom toward the two of them
+    const zp = easeInOut(clamp(celebT / 4.5, 0, 1));
+    cam.z = 1 + .85 * zp;
+    const half = W / (2*cam.z);
+    cam.cx = clamp(lerp(W/2, meet.mx*T, zp), half, W - half);
+    cam.cy = clamp(lerp(W/2, meet.my*T, zp), half, W - half);
+
+    const burstTimes = [.1, .7, 1.4, 2.2, 3.2];
+    if(burstsDone < burstTimes.length && celebT > burstTimes[burstsDone]){
+      burst(meet.mx*T, meet.my*T); burstsDone++;
+    }
+    // hearts and stars drifting up through the whole world
+    if(celebT < 8 && Math.random() < dt*7*PMUL){
+      const vx = cam.cx + (Math.random()-.5) * W / cam.z;
+      heart(vx, cam.cy + W/(2*cam.z) + 14, false);
+    }
+    if(celebT < 8 && Math.random() < dt*5*PMUL)
+      sparkle(cam.cx + (Math.random()-.5)*W/cam.z, cam.cy + (Math.random()-.5)*W/cam.z, "255,235,170");
+    // tiny hearts above their heads
+    if(Math.random() < dt*2.4*PMUL) heart(nipul.x*T + (Math.random()-.5)*10, nipul.y*T - 32);
+    if(Math.random() < dt*2.4*PMUL) heart(nihara.x*T + (Math.random()-.5)*10, nihara.y*T - 32);
+
+    if(celebT > 5.5 && !endShown){
+      endShown = true;
+      const pct = Math.round(revealCount / OPEN_TOTAL * 100);
+      const m = Math.floor(playSeconds/60), s = String(Math.floor(playSeconds%60)).padStart(2,"0");
+      statsEl.textContent = `${pct}% of the world remembered · ${m}:${s} of finding each other`;
+      endEl.classList.remove("hidden");
+      // staggered love letter reveal — each line fades in gently
+      setTimeout(()=>document.getElementById("ll1").classList.add("reveal"), 600);
+      setTimeout(()=>document.getElementById("ll2").classList.add("reveal"), 1600);
+      setTimeout(()=>document.getElementById("ll3").classList.add("reveal"), 2700);
+      setTimeout(()=>document.getElementById("ll4").classList.add("reveal"), 4000);
+    }
+  }
+
+  updateParticles(dt);
+
+  hudTimer -= dt;                                       // memory counter
+  if(hudTimer < 0){
+    hudTimer = .4;
+    memoryEl.textContent = `✦ ${Math.round(revealCount / OPEN_TOTAL * 100)}% remembered`;
+  }
+}
+
+function draw(t, dt){
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, W);
+
+  // camera (identity until the reunion)
+  ctx.save();
+  ctx.translate(W/2, W/2);
+  ctx.scale(cam.z, cam.z);
+  ctx.translate(-cam.cx, -cam.cy);
+
+  ctx.drawImage(worldCv, 0, 0);
+
+  // memory shimmer over revealed ground
+  ctx.save();
+  ctx.globalCompositeOperation = "screen";
+  ctx.globalAlpha = .08 + .045 * Math.sin(t*1.4);
+  ctx.drawImage(maskCv, 0, 0);
+  ctx.restore();
+
+  drawZones(t);
+
+  const dist = Math.hypot(nipul.x - nihara.x, nipul.y - nihara.y);
+
+  drawFog(t);
+  if(state === "playing") drawConnection(t, dist);
+
+  // glow pulse where they finally stand together
+  if(state === "meeting" && meetT > meet.walkDur){
+    const k = clamp((meetT - meet.walkDur) / .9, 0, 1);
+    ctx.save();
+    ctx.strokeStyle = `rgba(140,170,255,${.7*(1 - k)})`;
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(meet.mx*T, meet.my*T, 20 + k*90, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = `rgba(170,140,255,${.5*(1 - k)})`;
+    ctx.beginPath(); ctx.arc(meet.mx*T, meet.my*T, 10 + k*150, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  if(state === "celebrate"){
+    ctx.fillStyle = `rgba(15,10,40,${.07 + .05 * Math.sin(t*2)})`;
+    ctx.fillRect(0, 0, W, W);
+    const gl = ctx.createRadialGradient(meet.mx*T, meet.my*T, 0, meet.mx*T, meet.my*T, 200);
+    gl.addColorStop(0, "rgba(90,70,200,.28)"); gl.addColorStop(1, "rgba(90,70,200,0)");
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(meet.mx*T, meet.my*T, 200, 0, TAU); ctx.fill();
+  }
+
+  // draw the lower character in front
+  const order = nipul.y <= nihara.y ? [nipul, nihara] : [nihara, nipul];
+  drawChar(order[0], t, dt);
+  drawChar(order[1], t, dt);
+  drawParticles();
+
+  ctx.restore();                                       // end camera
+
+  placeBubble(bubbleN, nipul);
+  placeBubble(bubbleH, nihara);
+}
+
+let last = performance.now();
+function loop(now){
+  const dt = Math.min(.05, (now - last) / 1000);
+  last = now;
+  const t = now / 1000;
+  if(state !== "intro") update(t, dt);
+  draw(t, dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ====================================================================
+   ANIMATED STORY INTRO ENGINE
+   8 scenes, canvas-rendered, emotional pacing
+   ==================================================================== */
+(function(){
+  const SC   = document.getElementById("storyCanvas");
+  const g    = SC.getContext("2d");
+  const labelEl = document.getElementById("storyLabel");
+  const lineEl  = document.getElementById("storyLine");
+  const skipBtn = document.getElementById("storySkip");
+  const storyEl = document.getElementById("story");
+  const PI2  = Math.PI * 2;
+
+  let W2, H2;                   // canvas logical size
+  function resize(){
+    W2 = SC.width  = window.innerWidth;
+    H2 = SC.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener("resize", resize);
+
+  /* ---- tiny random helpers ---- */
+  const rng = (function(){
+    let s = 0xC0FFEE;
+    return () => { s = s * 1664525 + 1013904223 & 0xFFFFFFFF; return (s >>> 0) / 4294967296; };
+  })();
+
+  /* ---- particle pool (story-scoped) ---- */
+  const SP = [];
+  function sSpawn(p){ if(SP.length < 900) SP.push(p); }
+  function sDust(x,y,col="255,210,240"){ sSpawn({ t:"d",x,y,vx:(rng()-.5)*50,vy:(rng()-.5)*50-20,l:0,m:.8+rng()*.6,s:2+rng()*3,col }); }
+  function sStar(x,y,col="255,240,200"){ sSpawn({ t:"s",x,y,vx:(rng()-.5)*60,vy:-20-rng()*60,l:0,m:1.2+rng()*1,s:2+rng()*5,col,r:rng()*PI2 }); }
+  function sHeart(x,y){ sSpawn({ t:"h",x,y,vx:(rng()-.5)*70,vy:-30-rng()*80,l:0,m:1.6+rng()*.8,s:4+rng()*5,col:rng()<.5?"255,130,170":"200,150,255",r:(rng()-.5)*.8 }); }
+
+  function updateSP(dt){
+    for(let i=SP.length-1;i>=0;i--){
+      const p=SP[i]; p.l+=dt;
+      if(p.l>=p.m){SP.splice(i,1);continue;}
+      p.x+=p.vx*dt; p.y+=p.vy*dt;
+      if(p.t==="h") p.vy+=50*dt;
+    }
+  }
+  function drawSP(){
+    for(const p of SP){
+      const k=p.l/p.m, a=k<.15?k/.15:1-(k-.15)/.85;
+      g.save(); g.translate(p.x,p.y);
+      if(p.t==="d"){
+        g.fillStyle=`rgba(${p.col},${.45*a})`;
+        g.beginPath();g.arc(0,0,p.s*(1+k*.5),0,PI2);g.fill();
+      } else if(p.t==="s"){
+        g.rotate(p.r);
+        g.fillStyle=`rgba(${p.col},${.85*a})`;
+        const s=p.s;
+        g.beginPath();g.moveTo(0,-s);g.quadraticCurveTo(0,0,s,0);
+        g.quadraticCurveTo(0,0,0,s);g.quadraticCurveTo(0,0,-s,0);
+        g.quadraticCurveTo(0,0,0,-s);g.fill();
+      } else {
+        g.rotate(p.r);
+        g.fillStyle=`rgba(${p.col},${.9*a})`;
+        sHeartPath(g,p.s);g.fill();
+      }
+      g.restore();
+    }
+  }
+  function sHeartPath(g,s){
+    g.beginPath();
+    g.moveTo(0,s*.32);
+    g.bezierCurveTo(s*.5,-s*.3,s*1.05,s*.45,0,s*1.05);
+    g.bezierCurveTo(-s*1.05,s*.45,-s*.5,-s*.3,0,s*.32);
+    g.closePath();
+  }
+
+  /* ---- drifting background stars ---- */
+  const BSTARS = Array.from({length:200},()=>({
+    x:rng(), y:rng(), r:.4+rng()*1.8, speed:.00004+rng()*.00012,
+    alpha:.3+rng()*.7, tw:rng()*PI2
+  }));
+
+  /* ---- character drawing (miniature, story-scale) ---- */
+  const SKIN_S="#ffdcc0", SKIN_D="#f3c4a5";
+
+  function drawStoryChar(who, x, y, scale, mood="normal", sway=0, bounce=0, walk=0, alpha=1){
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y - bounce);
+    g.scale(scale, scale);
+    if(who==="boy") drawStoryBoy(mood, sway, walk);
+    else drawStoryGirl(mood, sway, walk);
+    g.restore();
+  }
+
+  function drawStoryBoy(mood, sway, walk){
+    // glow
+    const gl=g.createRadialGradient(0,14,4,0,14,55);
+    gl.addColorStop(0,"rgba(141,180,255,.5)");gl.addColorStop(1,"rgba(141,180,255,0)");
+    g.fillStyle=gl;g.beginPath();g.arc(0,14,55,0,PI2);g.fill();
+    // shadow
+    g.fillStyle="rgba(100,80,140,.2)";g.beginPath();g.ellipse(0,22,12,3.5,0,0,PI2);g.fill();
+    // legs
+    for(const s of[-1,1]){
+      const ph=Math.sin(walk+(s>0?Math.PI:0));
+      g.strokeStyle="#5a5174";g.lineWidth=5.5;g.lineCap="round";
+      g.beginPath();g.moveTo(s*3.5,8);g.quadraticCurveTo(s*3.5,15,s*3.5+ph*5,21);g.stroke();
+      g.fillStyle="#4a4160";g.beginPath();g.ellipse(s*3.5+ph*5,22.5,4,2.2,0,0,PI2);g.fill();
+    }
+    // arms
+    for(const s of[-1,1]){
+      const ph=Math.sin(walk+(s>0?0:Math.PI));
+      g.save();g.translate(s*8,-3);g.rotate(s*.2+ph*.5);
+      g.strokeStyle="#5e97ff";g.lineWidth=5;g.lineCap="round";
+      g.beginPath();g.moveTo(0,0);g.lineTo(0,6);g.stroke();
+      g.strokeStyle=SKIN_S;g.lineWidth=4.2;
+      g.beginPath();g.moveTo(0,6);g.lineTo(0,12);g.stroke();
+      g.restore();
+    }
+    // shirt
+    const tg=g.createLinearGradient(0,-8,0,9);
+    tg.addColorStop(0,"#79aaff");tg.addColorStop(1,"#4d86f2");
+    g.fillStyle=tg;
+    g.beginPath();g.roundRect(-9,-8,18,16,6);g.fill();
+    g.strokeStyle="rgba(255,255,255,.5)";g.lineWidth=1;g.stroke();
+    g.fillStyle="#fff";g.font="bold 5.5px sans-serif";g.textAlign="center";g.textBaseline="middle";
+    g.fillText(GAME_CONFIG.person1.name,0,1);
+    // shorts
+    g.fillStyle="#4a4160";g.beginPath();g.roundRect(-8,6,16,6,3);g.fill();
+    // neck
+    g.fillStyle=SKIN_D;g.fillRect(-2,-10,4,3);
+    // head
+    g.fillStyle=SKIN_S;g.beginPath();g.arc(0,-15,9,0,PI2);g.fill();
+    // ears
+    g.beginPath();g.arc(-9.5,-15,2,0,PI2);g.arc(9.5,-15,2,0,PI2);g.fill();
+    // hair
+    g.fillStyle="#2b2433";
+    g.beginPath();g.arc(0,-16.5,9.5,Math.PI*.95,Math.PI*2.05);g.fill();
+    const hs=sway;
+    g.beginPath();
+    g.moveTo(-9.5,-16.5);
+    g.quadraticCurveTo(-7+hs*.5,-24,-.5+hs,-24.5);
+    g.lineTo(-2+hs*.6,-19.5);g.lineTo(0+hs,-23.5);
+    g.lineTo(1.5+hs*.6,-19.5);g.lineTo(3.5+hs,-23.5);
+    g.quadraticCurveTo(7+hs*.5,-22,9.5,-16.5);
+    g.quadraticCurveTo(6,-20,4,-18);g.quadraticCurveTo(0,-20,-4.5,-18);
+    g.quadraticCurveTo(-7,-19.5,-9.5,-16.5);g.closePath();g.fill();
+    // face
+    g.fillStyle="#473a5c";
+    if(mood==="happy"){
+      g.strokeStyle="#473a5c";g.lineWidth=1.8;g.lineCap="round";
+      g.beginPath();g.arc(-3.8,-15.5,2.4,Math.PI,PI2);g.stroke();
+      g.beginPath();g.arc(3.8,-15.5,2.4,Math.PI,PI2);g.stroke();
+    } else {
+      g.beginPath();g.ellipse(-3.8,-16,2,2,0,0,PI2);g.fill();
+      g.beginPath();g.ellipse(3.8,-16,2,2,0,0,PI2);g.fill();
+      g.fillStyle="rgba(255,255,255,.9)";
+      g.beginPath();g.arc(-3,-17,0.8,0,PI2);g.fill();
+      g.beginPath();g.arc(4.6,-17,0.8,0,PI2);g.fill();
+    }
+    // blush
+    g.fillStyle="rgba(255,150,160,.4)";
+    g.beginPath();g.ellipse(-6.5,-12.5,2.5,1.4,0,0,PI2);g.fill();
+    g.beginPath();g.ellipse(6.5,-12.5,2.5,1.4,0,0,PI2);g.fill();
+    // smile
+    g.strokeStyle="#5c4256";g.lineWidth=1.5;g.lineCap="round";
+    if(mood==="happy"){
+      g.fillStyle="#5c4256";g.beginPath();g.arc(0,-12,2.8,0,Math.PI);g.closePath();g.fill();
+    } else {
+      g.beginPath();g.arc(0,-13,2.6,.2*Math.PI,.8*Math.PI);g.stroke();
+    }
+    // brows
+    g.strokeStyle="#473a5c";g.lineWidth=1.4;
+    g.beginPath();g.moveTo(-5.5,-19.5);g.quadraticCurveTo(-3.8,-20.5,-2,-19.5);g.stroke();
+    g.beginPath();g.moveTo(2,-19.5);g.quadraticCurveTo(3.8,-20.5,5.5,-19.5);g.stroke();
+  }
+
+  function drawStoryGirl(mood, sway, walk){
+    const hs=sway;
+    // hair back
+    g.fillStyle="#5d4458";
+    g.beginPath();g.moveTo(0,-24);
+    g.quadraticCurveTo(-12,-21,-11.5+hs*.6,-8);
+    g.quadraticCurveTo(-13+hs*1.4,2,-10+hs*1.8,10);
+    g.quadraticCurveTo(-4,13,0+hs*.6,11);
+    g.quadraticCurveTo(4,13,10+hs*1.8,10);
+    g.quadraticCurveTo(13+hs*1.4,2,11.5+hs*.6,-8);
+    g.quadraticCurveTo(12,-21,0,-24);
+    g.closePath();g.fill();
+    // glow
+    const gl=g.createRadialGradient(0,14,4,0,14,55);
+    gl.addColorStop(0,"rgba(190,150,255,.5)");gl.addColorStop(1,"rgba(190,150,255,0)");
+    g.fillStyle=gl;g.beginPath();g.arc(0,14,55,0,PI2);g.fill();
+    // shadow
+    g.fillStyle="rgba(100,80,140,.2)";g.beginPath();g.ellipse(0,22,12,3.5,0,0,PI2);g.fill();
+    // legs
+    for(const s of[-1,1]){
+      const ph=Math.sin(walk+(s>0?Math.PI:0));
+      g.strokeStyle=SKIN_S;g.lineWidth=5.5;g.lineCap="round";
+      g.beginPath();g.moveTo(s*3.5,8);g.quadraticCurveTo(s*3.5,15,s*3.5+ph*5,21);g.stroke();
+      g.fillStyle="#e8b6d8";g.beginPath();g.ellipse(s*3.5+ph*5,22.5,4,2.2,0,0,PI2);g.fill();
+    }
+    // arms
+    for(const s of[-1,1]){
+      g.save();g.translate(s*8,-3);
+      g.strokeStyle="#e3d0ff";g.lineWidth=5;g.lineCap="round";
+      g.beginPath();g.moveTo(0,0);g.lineTo(0,6);g.stroke();
+      g.strokeStyle=SKIN_S;g.lineWidth=4.2;
+      g.beginPath();g.moveTo(0,6);g.lineTo(0,12);g.stroke();
+      g.restore();
+    }
+    // bodice
+    g.fillStyle="#e3d0ff";g.beginPath();g.roundRect(-8,-8,16,12,6);g.fill();
+    // name on bodice
+    g.fillStyle="rgba(160,120,220,.9)";
+    g.font="bold 5px sans-serif";g.textAlign="center";g.textBaseline="middle";
+    g.fillText(GAME_CONFIG.person2.name.toUpperCase(),0,-2.5);
+    g.textBaseline="alphabetic";
+    // skirt
+    const sk=g.createLinearGradient(0,2,0,15);
+    sk.addColorStop(0,"#ffd9e8");sk.addColorStop(1,"#ffc6dd");
+    g.fillStyle=sk;
+    g.beginPath();g.moveTo(-8,2);
+    g.quadraticCurveTo(-12+hs,10,-11+hs*1.3,14);
+    g.quadraticCurveTo(0+hs*.5,17,11+hs*1.3,14);
+    g.quadraticCurveTo(12+hs,10,8,2);g.closePath();g.fill();
+    g.strokeStyle="rgba(255,255,255,.9)";g.lineWidth=1.2;
+    g.beginPath();g.moveTo(-10.5+hs*1.3,13);g.quadraticCurveTo(0+hs*.5,16,10.5+hs*1.3,13);g.stroke();
+    // heart on bodice
+    g.fillStyle="rgba(255,140,180,.9)";
+    g.save();g.translate(0,-3);sHeartPath(g,2.5);g.fill();g.restore();
+    // neck
+    g.fillStyle=SKIN_D;g.fillRect(-2,-10,4,3);
+    // head
+    g.fillStyle=SKIN_S;g.beginPath();g.arc(0,-15,8.8,0,PI2);g.fill();
+    // front hair
+    g.fillStyle="#5d4458";
+    g.beginPath();g.moveTo(-9,-15);
+    g.quadraticCurveTo(-9.5,-25,0,-24.5);
+    g.quadraticCurveTo(9.5,-25,9,-15);
+    g.quadraticCurveTo(8.2,-21.5,2,-21);
+    g.quadraticCurveTo(0,-19.5,-2,-21);
+    g.quadraticCurveTo(-8.2,-21.5,-9,-15);g.closePath();g.fill();
+    g.beginPath();g.ellipse(-8.5+hs*.3,-11.5,2,6,.06,0,PI2);g.fill();
+    g.beginPath();g.ellipse(8.5+hs*.3,-11.5,2,6,-.06,0,PI2);g.fill();
+    // star clip
+    g.fillStyle="#ffe9a8";g.save();g.translate(6,-22);g.rotate(.3);
+    g.beginPath();
+    for(let i=0;i<10;i++){const r=i%2?1.2:2.8,a=i/10*PI2-Math.PI/2;g[i?"lineTo":"moveTo"](Math.cos(a)*r,Math.sin(a)*r);}
+    g.closePath();g.fill();g.restore();
+    // face
+    g.fillStyle="#473a5c";
+    if(mood==="happy"){
+      g.strokeStyle="#473a5c";g.lineWidth=1.8;g.lineCap="round";
+      g.beginPath();g.arc(-3.8,-15.5,2.4,Math.PI,PI2);g.stroke();
+      g.beginPath();g.arc(3.8,-15.5,2.4,Math.PI,PI2);g.stroke();
+    } else {
+      g.beginPath();g.ellipse(-3.8,-16,2,2,0,0,PI2);g.fill();
+      g.beginPath();g.ellipse(3.8,-16,2,2,0,0,PI2);g.fill();
+      g.fillStyle="rgba(255,255,255,.9)";
+      g.beginPath();g.arc(-3,-17,0.8,0,PI2);g.fill();
+      g.beginPath();g.arc(4.6,-17,0.8,0,PI2);g.fill();
+    }
+    g.fillStyle="rgba(255,140,175,.55)";
+    g.beginPath();g.ellipse(-6.5,-12.5,2.5,1.4,0,0,PI2);g.fill();
+    g.beginPath();g.ellipse(6.5,-12.5,2.5,1.4,0,0,PI2);g.fill();
+    g.strokeStyle="#5c4256";g.lineWidth=1.5;g.lineCap="round";
+    if(mood==="happy"){
+      g.fillStyle="#5c4256";g.beginPath();g.arc(0,-12,2.8,0,Math.PI);g.closePath();g.fill();
+    } else {
+      g.beginPath();g.arc(0,-13,2.6,.2*Math.PI,.8*Math.PI);g.stroke();
+    }
+    g.strokeStyle="#473a5c";g.lineWidth=1.4;
+    g.beginPath();g.moveTo(-5.5,-19.5);g.quadraticCurveTo(-3.8,-20.5,-2,-19.5);g.stroke();
+    g.beginPath();g.moveTo(2,-19.5);g.quadraticCurveTo(3.8,-20.5,5.5,-19.5);g.stroke();
+  }
+
+  /* ---- text helpers ---- */
+  function showText(label, line){
+    labelEl.style.opacity = label ? "1" : "0";
+    labelEl.textContent = label || "";
+    lineEl.classList.remove("vis","out");
+    lineEl.textContent = line;
+    void lineEl.offsetWidth;
+    lineEl.classList.add("vis");
+  }
+  function hideText(){
+    lineEl.classList.add("out");
+    lineEl.classList.remove("vis");
+    setTimeout(()=>{ lineEl.textContent=""; labelEl.style.opacity="0"; },600);
+  }
+
+  /* ---- scene state machine ---- */
+  let sceneT = 0;       // time within current scene
+  let scene  = 0;       // 0-based scene index
+  let totalT = 0;
+  let running = true;
+  let lastStory = performance.now();
+
+  /* cached values for smooth animation within scenes */
+  const chars = {
+    n:{ x:0, y:0, tx:0, ty:0, scale:1, mood:"normal", alpha:1, walk:0, sway:0 },
+    h:{ x:0, y:0, tx:0, ty:0, scale:1, mood:"normal", alpha:1, walk:0, sway:0 },
+  };
+
+  /* fog overlay for scene 3+ */
+  let fogOverlay = 0;
+  /* world split animation */
+  let splitAmt   = 0;
+  /* scene 5 light fragments */
+  const FRAGS = [];
+  let fragsSpawned = false;
+
+  /* ---- scene durations (seconds) ---- */
+  // Each scene is long enough to read every line comfortably
+  const SDUR = [9, 16, 12, 14, 10, 11, 8, 8, 9]; // scene 8 = transition
+
+  function nextScene(){
+    hideText();
+    scene++;
+    sceneT = 0;
+    if(scene >= SDUR.length){ endStory(); return; }
+    onEnterScene(scene);
+  }
+
+  function onEnterScene(s){
+    if(s===0){
+      // Line 1 appears at 0.5s, stays 4s, fades, then line 2 appears
+      setTimeout(()=>showText("", "Every story begins somewhere..."), 500);
+      setTimeout(()=>hideText(), 4500);
+      setTimeout(()=>showText("","Some stories begin with two people."), 6000);
+      setTimeout(()=>pixelSay('idle'), 1500);
+    } else if(s===1){
+      chars.n.alpha=0; chars.h.alpha=0;
+      setTimeout(()=>showText("","They found happiness in the little moments."), 600);
+      setTimeout(()=>hideText(), 5500);
+      setTimeout(()=>showText("","Walking together... watching the stars..."), 7500);
+      setTimeout(()=>hideText(), 12500);
+      pixelSay('happy');
+    } else if(s===2){
+      fogOverlay = 0;
+      setTimeout(()=>showText("","But sometimes even beautiful worlds lose their way."), 800);
+      setTimeout(()=>hideText(), 5800);
+      setTimeout(()=>showText("","The fog came slowly..."), 7500);
+      setTimeout(()=>hideText(), 10500);
+      pixelSay('idle');
+    } else if(s===3){
+      const ss=GAME_CONFIG.storyScenes.s3;
+      setTimeout(()=>showText(GAME_CONFIG.person1.name.toUpperCase(), fill(ss.p1)), 800);
+      setTimeout(()=>hideText(), 4800);
+      setTimeout(()=>showText(GAME_CONFIG.person2.name.toUpperCase(), ss.p2a), 6200);
+      setTimeout(()=>hideText(), 10200);
+      setTimeout(()=>showText(GAME_CONFIG.person2.name.toUpperCase(), ss.p2b), 11000);
+      setTimeout(()=>pixelSay('wave'), 800);
+      setTimeout(()=>pixelSay('idle'), 5500);
+    } else if(s===4){
+      fragsSpawned=false; FRAGS.length=0;
+      setTimeout(()=>showText("","The path was lost."), 800);
+      setTimeout(()=>hideText(), 4800);
+      setTimeout(()=>showText("","But not forgotten."), 6200);
+      setTimeout(()=>hideText(), 9500);
+      pixelSay('walk');
+    } else if(s===5){
+      setTimeout(()=>showText("","Somewhere in this world..."), 600);
+      setTimeout(()=>hideText(), 4600);
+      setTimeout(()=>showText("","There is still a way."), 5800);
+      setTimeout(()=>hideText(), 9800);
+      setTimeout(()=>showText("","A path that leads back to each other."), 10600);
+      pixelSay('idle');
+    } else if(s===6){
+      setTimeout(()=>showText(GAME_CONFIG.person1.name.toUpperCase(), GAME_CONFIG.storyScenes.s6), 1200);
+      setTimeout(()=>hideText(), 6000);
+      pixelSay('wave');
+    } else if(s===7){
+      setTimeout(()=>showText(GAME_CONFIG.person2.name.toUpperCase(), GAME_CONFIG.storyScenes.s7), 1200);
+      setTimeout(()=>hideText(), 6000);
+      pixelSay('love');
+    } else if(s===8){
+      setTimeout(()=>showText("","Every step reveals a memory."), 400);
+      setTimeout(()=>hideText(), 3800);
+      setTimeout(()=>showText("","Every turn brings them closer."), 4800);
+      setTimeout(()=>hideText(), 7800);
+      setTimeout(()=>showText("","Find the path.  Find each other."), 8400);
+      setTimeout(()=>endStory(), 11500);
+      pixelSay('walk');
+    }
+  }
+
+  function endStory(){
+    running = false;
+    storyEl.classList.add("gone");
+    SP.length = 0;
+    startGame();
+  }
+
+  /* ---- draw background: pastel night sky ---- */
+  function drawBG(t){
+    const grd = g.createLinearGradient(0,0,0,H2);
+    const phase = t * .018;
+    const r1 = 13 + 4*Math.sin(phase), g1 = 8 + 3*Math.sin(phase+1), b1 = 32 + 8*Math.sin(phase+2);
+    const r2 = 22 + 6*Math.sin(phase+3), g2 = 14 + 4*Math.sin(phase+1.5), b2 = 55 + 12*Math.sin(phase+.8);
+    grd.addColorStop(0,`rgb(${r1},${g1},${b1})`);
+    grd.addColorStop(.5,`rgb(${r2},${g2},${b2})`);
+    grd.addColorStop(1,`rgb(${25+8*Math.sin(phase+2)},${10+5*Math.sin(phase)},${40+10*Math.sin(phase+1)})`);
+    g.fillStyle = grd;
+    g.fillRect(0,0,W2,H2);
+  }
+
+  function drawStars(t){
+    for(const s of BSTARS){
+      const tw = s.tw + t * .4;
+      const a  = s.alpha * (.55 + .45*Math.sin(tw));
+      const x  = ((s.x + s.speed * t) % 1) * W2;
+      const y  = s.y * H2;
+      g.fillStyle = `rgba(255,245,255,${a})`;
+      g.beginPath(); g.arc(x, y, s.r, 0, PI2); g.fill();
+    }
+  }
+
+  /* ---- scene-specific renders ---- */
+  function renderScene0(t, st){ // night sky + narrator
+    drawBG(t);
+    drawStars(t);
+    // soft nebula
+    const nb = g.createRadialGradient(W2*.5,H2*.4,20,W2*.5,H2*.4,W2*.55);
+    nb.addColorStop(0,"rgba(180,130,255,.07)");nb.addColorStop(1,"rgba(180,130,255,0)");
+    g.fillStyle=nb;g.fillRect(0,0,W2,H2);
+    // floating particles
+    if(rng()<.12) sStar(rng()*W2, rng()*H2*.6,"255,235,200");
+  }
+
+  function renderScene1(t, st){ // happy field, two characters appear
+    // gradient ground
+    drawBG(t);
+    drawStars(t);
+    const groundY = H2*.62;
+    const gg = g.createLinearGradient(0,groundY,0,H2);
+    gg.addColorStop(0,"rgba(180,230,185,.18)");gg.addColorStop(1,"rgba(120,200,140,.06)");
+    g.fillStyle=gg;g.fillRect(0,groundY,W2,H2-groundY);
+    // glowing flowers
+    const nf=12;
+    for(let i=0;i<nf;i++){
+      const fx=W2*(.06+i/(nf-1)*.88), fy=groundY+H2*.04+Math.sin(i+t*.8)*H2*.025;
+      const fc=["255,160,200","200,150,255","255,220,150","150,220,200"][i%4];
+      const fg=g.createRadialGradient(fx,fy,0,fx,fy,28);
+      fg.addColorStop(0,`rgba(${fc},.35)`);fg.addColorStop(1,`rgba(${fc},0)`);
+      g.fillStyle=fg;g.beginPath();g.arc(fx,fy,28,0,PI2);g.fill();
+      // stem
+      g.strokeStyle=`rgba(150,200,150,.5)`;g.lineWidth=2;g.lineCap="round";
+      g.beginPath();g.moveTo(fx,fy+10);g.lineTo(fx,fy+32);g.stroke();
+      for(let p=0;p<5;p++){
+        const pa=p/5*PI2+t*.5;
+        g.fillStyle=`rgba(${fc},.7)`;
+        g.beginPath();g.arc(fx+Math.cos(pa)*5,fy+Math.sin(pa)*5,3.5,0,PI2);g.fill();
+      }
+      g.fillStyle=`rgba(255,240,160,.9)`;
+      g.beginPath();g.arc(fx,fy,2.8,0,PI2);g.fill();
+    }
+
+    // characters fade in
+    const cn = chars.n, ch = chars.h;
+    const charScale = Math.min(W2,H2) / 560;
+    const fadeIn = Math.min(1, st/1.5);
+    // walking together
+    const walkAmt = Math.sin(t*3.8)*2.5;
+    const walkCycle = t*3.8;
+    const cx = W2*.5, cy = groundY - 10*charScale;
+    const spread = 38*charScale;
+    const bob = Math.abs(Math.sin(walkCycle))*4*charScale;
+
+    drawStoryChar("boy",  cx-spread, cy, charScale, "normal", Math.sin(t*.8)*.4, bob, walkCycle, fadeIn);
+    drawStoryChar("girl", cx+spread, cy, charScale, "normal", Math.sin(t*.8+.5)*.4, bob+3, walkCycle+Math.PI, fadeIn);
+
+    // floating hearts
+    if(st > 1.5 && rng() < .09) sHeart(cx+(rng()-.5)*120*charScale, cy-50*charScale);
+    if(rng() < .06) sStar((cx-spread)+( rng()-.5)*60*charScale, cy-40*charScale,"255,210,240");
+    if(rng() < .06) sStar((cx+spread)+( rng()-.5)*60*charScale, cy-40*charScale,"210,190,255");
+    drawSP();
+  }
+
+  function renderScene2(t, st){ // fog spreads, separation
+    drawBG(t);
+    drawStars(t);
+    const groundY = H2*.62;
+    fogOverlay = Math.min(1, st/4.5);
+    splitAmt   = Math.min(1, Math.max(0,(st-2.5)/3));
+
+    // ground
+    const gg = g.createLinearGradient(0,groundY,0,H2);
+    gg.addColorStop(0,"rgba(180,230,185,.14)");gg.addColorStop(1,"rgba(120,200,140,.04)");
+    g.fillStyle=gg;g.fillRect(0,groundY,W2,H2-groundY);
+
+    const charScale = Math.min(W2,H2)/560;
+    const cy = groundY - 10*charScale;
+    const walkCycle = t * 2.5;
+
+    // characters being pushed apart
+    const baseSpread = 38*charScale;
+    const pushSpread = baseSpread + splitAmt*W2*.26;
+    const nAlpha = 1 - splitAmt*.3;
+    const reachX  = splitAmt > .5 ? Math.sin((splitAmt-.5)*2*Math.PI)*14*charScale : 0;
+
+    drawStoryChar("boy",  W2*.5 - pushSpread, cy, charScale, "normal", reachX*.5, 0, walkCycle, nAlpha);
+    drawStoryChar("girl", W2*.5 + pushSpread, cy, charScale, "normal", -reachX*.5, 0, walkCycle+Math.PI, nAlpha);
+
+    // fog overlay
+    if(fogOverlay > 0){
+      const fc = g.createRadialGradient(W2*.5,H2*.5,H2*.1,W2*.5,H2*.5,H2*.9);
+      fc.addColorStop(0,`rgba(200,185,230,0)`);
+      fc.addColorStop(.4,`rgba(210,195,235,${fogOverlay*.28})`);
+      fc.addColorStop(1,`rgba(230,215,245,${fogOverlay*.65})`);
+      g.fillStyle=fc;g.fillRect(0,0,W2,H2);
+      // rolling fog tendrils
+      for(let i=0;i<5;i++){
+        const tx=W2*(i/4), ty=H2*(.5+.15*Math.sin(t*.3+i*1.2));
+        const tr=g.createRadialGradient(tx,ty,0,tx,ty,W2*.3+50*Math.sin(t*.2+i));
+        tr.addColorStop(0,`rgba(225,215,245,${fogOverlay*.22})`);
+        tr.addColorStop(1,"rgba(225,215,245,0)");
+        g.fillStyle=tr;g.fillRect(0,0,W2,H2);
+      }
+    }
+    if(rng()<.08) sDust(rng()*W2, H2*.4+rng()*H2*.5,"240,230,255");
+    drawSP();
+  }
+
+  function renderScene3(t, st){ // alone, separated, dialogue
+    drawBG(t);
+    drawStars(t);
+    fogOverlay = .85 + .08*Math.sin(t*.6);
+    const fog = g.createLinearGradient(0,0,0,H2);
+    fog.addColorStop(0,`rgba(200,188,230,${fogOverlay*.55})`);
+    fog.addColorStop(1,`rgba(225,210,245,${fogOverlay*.8})`);
+    g.fillStyle=fog;g.fillRect(0,0,W2,H2);
+
+    const charScale = Math.min(W2,H2)/560;
+    const groundY = H2*.65;
+    const cy = groundY - 10*charScale;
+
+    // small visible halos around each character
+    const haloN = g.createRadialGradient(W2*.14,cy,10,W2*.14,cy,W2*.2);
+    haloN.addColorStop(0,"rgba(141,180,255,.18)");haloN.addColorStop(1,"rgba(141,180,255,0)");
+    g.fillStyle=haloN;g.fillRect(0,0,W2,H2);
+    const haloH = g.createRadialGradient(W2*.86,cy,10,W2*.86,cy,W2*.2);
+    haloH.addColorStop(0,"rgba(190,150,255,.18)");haloH.addColorStop(1,"rgba(190,150,255,0)");
+    g.fillStyle=haloH;g.fillRect(0,0,W2,H2);
+
+    drawStoryChar("boy",  W2*.14, cy, charScale*.95, "normal", Math.sin(t*.7)*.3, 0, 0);
+    drawStoryChar("girl", W2*.86, cy, charScale*.95, "normal", Math.sin(t*.8+.5)*.3, 0, Math.PI);
+
+    if(rng()<.04) sDust(W2*.14+(rng()-.5)*80, cy-20,"200,220,255");
+    if(rng()<.04) sDust(W2*.86+(rng()-.5)*80, cy-20,"210,200,255");
+    drawSP();
+  }
+
+  function renderScene4(t, st){ // light fragments scatter
+    drawBG(t);
+    drawStars(t);
+    if(!fragsSpawned && st>.5){
+      fragsSpawned=true;
+      for(let i=0;i<80;i++){
+        const a=rng()*PI2, spd=60+rng()*260;
+        FRAGS.push({
+          x:W2*.5, y:H2*.42,
+          vx:Math.cos(a)*spd, vy:Math.sin(a)*spd-40,
+          l:0, max:2.5+rng()*1.5,
+          s:2+rng()*4, col:rng()<.5?"255,220,180":"230,200,255",
+          r:rng()*PI2, vr:(rng()-.5)*2
+        });
+      }
+    }
+    // central glow
+    const k0 = Math.min(1,st/1.5);
+    const cg = g.createRadialGradient(W2*.5,H2*.42,0,W2*.5,H2*.42,W2*.5*k0);
+    cg.addColorStop(0,`rgba(255,240,200,${.8*(1-st/SDUR[4])})`);
+    cg.addColorStop(.3,`rgba(255,210,180,${.4*(1-st/SDUR[4])})`);
+    cg.addColorStop(1,"rgba(255,210,180,0)");
+    g.fillStyle=cg;g.fillRect(0,0,W2,H2);
+
+    // draw fragments
+    for(const p of FRAGS){
+      if(p.l >= p.max) continue;
+      p.l += .016; p.x += p.vx*.016; p.y += p.vy*.016; p.vy += 30*.016; p.r += p.vr*.016;
+      const ka = p.l/p.max, aa = ka<.15?ka/.15:1-(ka-.15)/.85;
+      g.save();g.translate(p.x,p.y);g.rotate(p.r);
+      g.fillStyle=`rgba(${p.col},${.88*aa})`;
+      const s=p.s;
+      g.beginPath();g.moveTo(0,-s);g.quadraticCurveTo(0,0,s,0);
+      g.quadraticCurveTo(0,0,0,s);g.quadraticCurveTo(0,0,-s,0);
+      g.quadraticCurveTo(0,0,0,-s);g.fill();
+      g.restore();
+    }
+    drawSP();
+  }
+
+  function renderScene5(t, st){ // maze glimpse
+    // soft pastel background like the game world
+    const mb=g.createLinearGradient(0,0,W2,H2);
+    mb.addColorStop(0,"#cfe3ff");mb.addColorStop(.5,"#efdcfa");mb.addColorStop(1,"#ffdce9");
+    g.fillStyle=mb;g.fillRect(0,0,W2,H2);
+
+    // draw a simplified maze sketch
+    const cells=13, cs=Math.min(W2,H2)*.72/cells;
+    const ox=(W2-cs*cells)/2, oy=(H2-cs*cells)/2 - H2*.04;
+    g.save();
+    g.globalAlpha = Math.min(1,st/1.2) * (.7+.15*Math.sin(t*.8));
+    // fog over it
+    const fogK = 1 - Math.min(1,(st-.3)/2.5);
+    const simMaze=[
+      "#############",
+      "#.....#.....#",
+      "#.###.#.###.#",
+      "#.#...#...#.#",
+      "#.#.#####.#.#",
+      "#...#...#...#",
+      "#####.#.#####",
+      "#...#.#.#...#",
+      "#.#.#.#.#.#.#",
+      "#.#...#...#.#",
+      "#.#########.#",
+      "#...........#",
+      "#############",
+    ];
+    for(let ty=0;ty<cells;ty++){
+      for(let tx=0;tx<cells;tx++){
+        const wx=ox+tx*cs, wy=oy+ty*cs;
+        if(simMaze[ty]?.[tx]==="."){ 
+          g.fillStyle="rgba(255,240,255,.55)";
+          g.beginPath();g.roundRect(wx+2,wy+2,cs-4,cs-4,4);g.fill();
+        } else {
+          const hg=g.createLinearGradient(wx,wy,wx,wy+cs);
+          hg.addColorStop(0,"#d9c4ef");hg.addColorStop(1,"#bfa3dd");
+          g.fillStyle=hg;g.beginPath();g.roundRect(wx+1,wy+1,cs-2,cs-2,5);g.fill();
+        }
+      }
+    }
+    // fog layer over maze
+    if(fogK>0){
+      const mf=g.createRadialGradient(W2*.5,H2*.5,cs*1.5,W2*.5,H2*.5,W2*.7);
+      mf.addColorStop(0,`rgba(220,210,240,${fogK*.4})`);
+      mf.addColorStop(.5,`rgba(230,220,248,${fogK*.75})`);
+      mf.addColorStop(1,`rgba(235,225,250,${fogK*.95})`);
+      g.fillStyle=mf;g.fillRect(0,0,W2,H2);
+    }
+    g.restore();
+    drawSP();
+  }
+
+  function renderScene6(t, st){ // close-up Nipul
+    drawBG(t);
+    drawStars(t);
+    const charScale = Math.min(W2,H2)/300;
+    const cy = H2*.55, cx = W2*.5;
+    // warm blue glow
+    const glo = g.createRadialGradient(cx,cy,10,cx,cy,W2*.45);
+    glo.addColorStop(0,"rgba(141,180,255,.22)");glo.addColorStop(1,"rgba(141,180,255,0)");
+    g.fillStyle=glo;g.fillRect(0,0,W2,H2);
+    drawStoryChar("boy",cx,cy,charScale,"happy",Math.sin(t*.7)*.4,0,0);
+    if(rng()<.07) sHeart(cx+(rng()-.5)*80*charScale, cy-60*charScale);
+    drawSP();
+  }
+
+  function renderScene7(t, st){ // close-up Nihara
+    drawBG(t);
+    drawStars(t);
+    const charScale = Math.min(W2,H2)/300;
+    const cy = H2*.55, cx = W2*.5;
+    // warm purple glow
+    const glo = g.createRadialGradient(cx,cy,10,cx,cy,W2*.45);
+    glo.addColorStop(0,"rgba(190,150,255,.22)");glo.addColorStop(1,"rgba(190,150,255,0)");
+    g.fillStyle=glo;g.fillRect(0,0,W2,H2);
+    drawStoryChar("girl",cx,cy,charScale,"happy",Math.sin(t*.8)*.4,0,0);
+    if(rng()<.07) sHeart(cx+(rng()-.5)*80*charScale, cy-60*charScale);
+    drawSP();
+  }
+
+  function renderScene8(t, st){ // zoom out transition
+    const k = Math.min(1, st/2.5);
+    // cross-fade to game-like pastel
+    const mb=g.createLinearGradient(0,0,W2,H2);
+    mb.addColorStop(0,"#cfe3ff");mb.addColorStop(.5,"#efdcfa");mb.addColorStop(1,"#ffdce9");
+    g.fillStyle=mb;g.fillRect(0,0,W2,H2);
+    // overlay dark that fades out
+    g.fillStyle=`rgba(13,8,32,${.6*(1-k)})`;g.fillRect(0,0,W2,H2);
+    // both chars small in center
+    const charScale = Math.min(W2,H2)/900 * (1 - k*.4);
+    const cy = H2*.55, cx = W2*.5, spread = 50*(1+k*2)*charScale*8;
+    drawStoryChar("boy",  cx - spread, cy, charScale*8, "happy", 0,0,0);
+    drawStoryChar("girl", cx + spread, cy, charScale*8, "happy", 0,0,0);
+    // fade out overlay
+    g.fillStyle=`rgba(13,8,32,${Math.max(0,k-0.6)*2.5})`;g.fillRect(0,0,W2,H2);
+    drawSP();
+  }
+
+  const RENDERERS = [renderScene0, renderScene1, renderScene2, renderScene3, renderScene4, renderScene5, renderScene6, renderScene7, renderScene8];
+
+  /* ---- main story loop ---- */
+  function storyLoop(now){
+    if(!running) return;
+    const dt = Math.min(.05, (now - lastStory)/1000);
+    lastStory = now;
+    sceneT += dt;
+    totalT += dt;
+    const t = now/1000;
+
+    updateSP(dt);
+
+    g.clearRect(0,0,W2,H2);
+    const r = RENDERERS[Math.min(scene, RENDERERS.length-1)];
+    r(t, sceneT);
+
+    if(sceneT >= SDUR[scene]) nextScene();
+    requestAnimationFrame(storyLoop);
+  }
+
+  /* ---- init ---- */
+  onEnterScene(0);
+  requestAnimationFrame(storyLoop);
+
+  /* skip */
+  skipBtn.addEventListener("click", endStory);
+
+})(); // end story IIFE
+</script>
+</body>
+</html>

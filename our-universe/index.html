@@ -1,0 +1,3972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Our Universe</title>
+<noscript><style>body{background:#060612;color:#EEE8FF;font-family:Georgia,serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;padding:2rem}</style><p>This experience requires JavaScript. Please enable it in your browser settings.</p></noscript>
+<style>
+/* =====================================================
+   RESET & BASE
+   ===================================================== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --void:          #060612;
+  --nebula:        #0d0d2b;
+  --star-white:    #E8E8FF;
+  --rose:          #C96B8A;
+  --blue:          #4A7FA5;
+  --gold:          #F5C842;
+  --text-primary:  #EEE8FF;
+  --text-secondary:#9A94C8;
+  --card-bg:       rgba(10, 10, 35, 0.97);
+  --font-display:  'Palatino Linotype', Palatino, Georgia, serif;
+  --font-body:     system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+/* =====================================================
+   CANVAS LAYER
+   ===================================================== */
+#universe-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  display: block;
+}
+#universe-canvas.dragging { cursor: grabbing; }
+
+/* =====================================================
+   INTRO SCREEN
+   ===================================================== */
+#intro-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--void);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 2rem;
+  text-align: center;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+#intro-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+
+.intro-stars-bg {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-eyebrow {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 1.5rem;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 0.3s forwards;
+}
+
+.intro-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 6vw, 4.5rem);
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 0.5s forwards;
+}
+
+.intro-subtitle {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 2.5vw, 1.3rem);
+  font-style: italic;
+  color: var(--text-secondary);
+  margin-bottom: 2.5rem;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 0.7s forwards;
+}
+
+.intro-divider {
+  width: 60px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rose), transparent);
+  margin: 0 auto 2rem;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 0.85s forwards;
+}
+
+.intro-message {
+  font-family: var(--font-display);
+  font-size: clamp(0.9rem, 2vw, 1.05rem);
+  line-height: 1.8;
+  color: var(--text-secondary);
+  max-width: 420px;
+  margin-bottom: 3rem;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 1s forwards;
+}
+
+.intro-btn {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+  color: var(--text-primary);
+  background: transparent;
+  border: 1px solid rgba(200, 107, 138, 0.5);
+  padding: 0.85rem 2.5rem;
+  border-radius: 2px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.3s, color 0.3s;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 1.2s forwards;
+}
+.intro-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(201,107,138,0.15), rgba(74,127,165,0.1));
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.intro-btn:hover { border-color: var(--rose); }
+.intro-btn:hover::before { opacity: 1; }
+
+.intro-hint {
+  margin-top: 1.5rem;
+  font-size: 11px;
+  color: var(--text-secondary);
+  letter-spacing: 0.1em;
+  opacity: 0;
+  animation: fadeSlideUp 0.8s ease 1.4s forwards;
+}
+
+/* =====================================================
+   MEMORY CARD
+   ===================================================== */
+#card-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(6, 6, 18, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+#card-overlay.visible { opacity: 1; visibility: visible; }
+
+#memory-card {
+  background: var(--card-bg);
+  border: 1px solid rgba(201, 107, 138, 0.2);
+  border-radius: 4px;
+  max-width: 500px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  transform: scale(0.88) translateY(24px);
+  transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: none;
+}
+#memory-card::-webkit-scrollbar { display: none; }
+#card-overlay.visible #memory-card { transform: scale(1) translateY(0); }
+
+.card-photo-wrap {
+  width: 100%;
+  aspect-ratio: 4/3;
+  overflow: hidden;
+  position: relative;
+  background: var(--nebula);
+}
+
+.card-photo {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.4s;
+}
+
+.card-photo-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-photo-fallback-icon {
+  font-size: 2.5rem;
+  opacity: 0.3;
+}
+
+.card-glow-line {
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--rose), var(--blue), transparent);
+  opacity: 0.7;
+}
+
+.card-body {
+  padding: 1.75rem 2rem 2rem;
+}
+
+.card-star-index {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.card-star-index::before {
+  content: '';
+  width: 16px;
+  height: 1px;
+  background: var(--rose);
+  display: inline-block;
+}
+
+.card-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 1.5rem);
+  font-weight: 400;
+  color: var(--text-primary);
+  margin-bottom: 0.35rem;
+  line-height: 1.25;
+}
+
+.card-date {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--rose);
+  margin-bottom: 1.25rem;
+  font-style: italic;
+}
+
+.card-caption {
+  font-family: var(--font-display);
+  font-size: clamp(0.92rem, 2vw, 1rem);
+  line-height: 1.85;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.card-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 2rem 1.5rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  gap: 1rem;
+}
+
+.card-nav-btn {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid rgba(255,255,255,0.1);
+  padding: 0.5rem 1.1rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+.card-nav-btn:hover { color: var(--text-primary); border-color: rgba(201,107,138,0.4); }
+.card-nav-btn:disabled { opacity: 0.25; cursor: default; }
+
+.card-close-btn {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid rgba(201,107,138,0.3);
+  padding: 0.5rem 1.25rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  white-space: nowrap;
+}
+.card-close-btn:hover { color: var(--rose); border-color: var(--rose); }
+
+.card-counter {
+  font-size: 11px;
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* =====================================================
+   STAR TOOLTIP
+   ===================================================== */
+#star-tooltip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 150;
+  background: rgba(10,10,35,0.92);
+  border: 1px solid rgba(201,107,138,0.25);
+  border-radius: 3px;
+  padding: 0.4rem 0.75rem;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text-primary);
+  transform: translateY(-8px);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s;
+  max-width: 220px;
+  white-space: normal;
+  text-align: center;
+}
+#star-tooltip.visible { opacity: 1; }
+
+/* =====================================================
+   HUD
+   ===================================================== */
+#hud {
+  position: fixed;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: rgba(6,6,18,0.7);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 99px;
+  padding: 0.5rem 1.25rem;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+#hud.visible { opacity: 1; pointer-events: auto; }
+
+.hud-text {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.hud-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+}
+
+.hud-reset-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: var(--text-secondary);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  transition: color 0.2s;
+  padding: 2px 4px;
+  pointer-events: auto;
+}
+.hud-reset-btn:hover { color: var(--rose); }
+
+/* =====================================================
+   ACT 1 — NARRATOR
+   ===================================================== */
+#narrator {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 60;
+  width: min(90vw, 680px);
+  text-align: center;
+  pointer-events: none;
+}
+#narrator-line {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 4vw, 2.2rem);
+  font-style: italic;
+  line-height: 1.5;
+  color: #FFFFFF;
+  margin: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+  text-shadow:
+    0 0 24px rgba(201,107,138,0.5),
+    0 0 60px rgba(74,127,165,0.35),
+    0 2px 30px rgba(0,0,0,0.75);
+}
+#narrator-line.show { opacity: 1; transform: translateY(0); }
+
+#skip-intro {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 61;
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  background: rgba(6,6,18,0.5);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 99px;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.6s ease, color 0.2s, border-color 0.2s;
+  pointer-events: none;
+}
+#skip-intro.visible { opacity: 0.55; pointer-events: auto; }
+#skip-intro:hover { opacity: 1; color: var(--text-primary); border-color: rgba(201,107,138,0.5); }
+
+/* =====================================================
+   IN-SPACE TITLE — luminous, blended into the void
+   ===================================================== */
+#space-title {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%) translateY(-12px);
+  z-index: 40;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 2s ease, transform 2s ease;
+  width: min(94vw, 820px);
+  padding: 0 1rem;
+}
+#space-title.top    { top: 8%; }
+#space-title.center { top: 36%; }
+#space-title.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+#space-title.dimmed { opacity: 0.1; }
+
+/* Soft radial halo BEHIND the title that melts into the void.
+   This is what makes the title feel like it emerges FROM space
+   rather than sitting on top of it. */
+#space-title::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  transform: translate(-50%, -50%);
+  width: 140%;
+  height: 320%;
+  background:
+    radial-gradient(ellipse 50% 45% at 50% 50%,
+      rgba(150,130,220,0.18) 0%,
+      rgba(120,90,160,0.10) 30%,
+      rgba(80,60,120,0.04) 55%,
+      transparent 75%);
+  filter: blur(20px);
+  pointer-events: none;
+  z-index: -1;
+  animation: haloBreath 8s ease-in-out infinite;
+}
+
+#space-title-text {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 6.5vw, 4.4rem);
+  letter-spacing: 0.08em;
+  line-height: 1.12;
+  margin: 0 0 0.6rem;
+  position: relative;
+
+  /* Starlight gradient fill — the text is made of the same light
+     as the stars, brightest at the center, cooling to the edges. */
+  background: linear-gradient(
+    180deg,
+    #FFFFFF 0%,
+    #F3ECFF 35%,
+    #D9C8F0 65%,
+    #B6A0D8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+
+  /* Layered glow: a tight warm-rose core, a wider cool-blue aura,
+     and a faint far halo — so the letters seem lit from within. */
+  filter:
+    drop-shadow(0 0 14px rgba(201,107,138,0.55))
+    drop-shadow(0 0 38px rgba(120,110,200,0.40))
+    drop-shadow(0 0 80px rgba(74,110,165,0.25));
+  animation: titleFloat 10s ease-in-out infinite, titleShimmer 6s ease-in-out infinite;
+}
+
+#space-subtitle-text {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: clamp(0.92rem, 2.3vw, 1.3rem);
+  letter-spacing: 0.06em;
+  color: rgba(220,212,248,0.78);
+  margin: 0;
+  position: relative;
+  text-shadow:
+    0 0 18px rgba(150,130,220,0.5),
+    0 2px 24px rgba(0,0,0,0.65);
+}
+
+/* A faint divider star between title and subtitle */
+#space-subtitle-text::before {
+  content: '✦';
+  display: block;
+  font-size: 0.7rem;
+  color: var(--rose);
+  opacity: 0.75;
+  margin: 0 auto 0.7rem;
+  letter-spacing: 0;
+  font-style: normal;
+  text-shadow: 0 0 12px rgba(201,107,138,0.8);
+  animation: dividerTwinkle 4s ease-in-out infinite;
+}
+
+@keyframes titleFloat {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+
+/* Subtle brightness pulse — like the title is quietly breathing light */
+@keyframes titleShimmer {
+  0%, 100% {
+    filter:
+      drop-shadow(0 0 14px rgba(201,107,138,0.55))
+      drop-shadow(0 0 38px rgba(120,110,200,0.40))
+      drop-shadow(0 0 80px rgba(74,110,165,0.25));
+  }
+  50% {
+    filter:
+      drop-shadow(0 0 22px rgba(201,107,138,0.75))
+      drop-shadow(0 0 54px rgba(120,110,200,0.55))
+      drop-shadow(0 0 100px rgba(74,110,165,0.35));
+  }
+}
+
+@keyframes haloBreath {
+  0%, 100% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+  50%      { opacity: 1;   transform: translate(-50%, -50%) scale(1.08); }
+}
+
+@keyframes dividerTwinkle {
+  0%, 100% { opacity: 0.45; }
+  50%      { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #space-title-text, #space-title::before, #space-subtitle-text::before {
+    animation: none !important;
+  }
+}
+
+/* =====================================================
+   PROTECTION SCREENS
+   ===================================================== */
+#protection-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--void);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  text-align: center;
+  padding: 2rem;
+  flex-direction: column;
+  gap: 1rem;
+}
+#protection-screen.show { display: flex; }
+.protection-icon { font-size: 2.5rem; margin-bottom: 0.5rem; }
+.protection-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+.protection-msg {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-style: italic;
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: 1.7;
+}
+
+/* =====================================================
+   KEYFRAMES
+   ===================================================== */
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%       { transform: scale(1.08); opacity: 0.75; }
+}
+
+@media (max-width: 480px) {
+  .card-body { padding: 1.25rem 1.25rem 1.5rem; }
+  .card-nav  { padding: 1rem 1.25rem 1.25rem; gap: 0.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+/* =====================================================
+   PIXEL — floating robot companion
+   ===================================================== */
+#pixel-companion {
+  position: fixed;
+  bottom: 0;
+  right: 1.5rem;
+  width: 280px;
+  height: 380px;
+  border: none;
+  background: transparent;
+  pointer-events: auto;
+  z-index: 45;
+  opacity: 0;
+  transition: opacity 1s ease 0.6s;
+}
+#pixel-companion.visible { opacity: 1; }
+@media (max-width: 480px) {
+  #pixel-companion { width: 130px; height: 210px; right: 0.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- =====================================================
+     PROTECTION SCREEN
+     ===================================================== -->
+<div id="protection-screen">
+  <div class="protection-icon" id="protection-icon">🔒</div>
+  <div class="protection-title" id="protection-title">Coming soon</div>
+  <div class="protection-msg" id="protection-msg"></div>
+</div>
+
+<!-- =====================================================
+     INTRO SCREEN
+     ===================================================== -->
+<div id="intro-screen">
+  <div class="intro-stars-bg" id="intro-stars-bg"></div>
+
+  <div class="intro-eyebrow" id="intro-eyebrow">A gift for you</div>
+
+  <h1 class="intro-title" id="intro-title">Our Universe</h1>
+
+  <p class="intro-subtitle" id="intro-subtitle"></p>
+
+  <div class="intro-divider"></div>
+
+  <p class="intro-message" id="intro-message"></p>
+
+  <button class="intro-btn" id="intro-btn">Explore our universe</button>
+
+  <p class="intro-hint" id="intro-hint">Click any star to relive a moment</p>
+</div>
+
+<!-- =====================================================
+     CANVAS (star map)
+     ===================================================== -->
+<canvas id="universe-canvas"></canvas>
+
+<!-- =====================================================
+     ACT 1 — NARRATOR OVERLAY (creation sequence)
+     ===================================================== -->
+<div id="narrator">
+  <p id="narrator-line"></p>
+</div>
+<button id="skip-intro">Skip intro</button>
+
+<!-- =====================================================
+     IN-SPACE TITLE (fades in over the universe)
+     ===================================================== -->
+<div id="space-title" aria-hidden="true">
+  <h1 id="space-title-text"></h1>
+  <p id="space-subtitle-text"></p>
+</div>
+
+<!-- =====================================================
+     STAR TOOLTIP
+     ===================================================== -->
+<div id="star-tooltip"></div>
+
+<!-- =====================================================
+     MEMORY CARD OVERLAY
+     ===================================================== -->
+<div id="card-overlay" role="dialog" aria-modal="true" aria-label="Memory">
+  <div id="memory-card">
+    <div class="card-photo-wrap" id="card-photo-wrap">
+      <img class="card-photo" id="card-photo" alt="Memory photo" style="opacity:0">
+      <div class="card-photo-fallback" id="card-photo-fallback">
+        <span class="card-photo-fallback-icon">✦</span>
+      </div>
+    </div>
+    <div class="card-glow-line" id="card-glow-line"></div>
+    <div class="card-body">
+      <div class="card-star-index" id="card-star-index"></div>
+      <h2 class="card-title" id="card-title"></h2>
+      <div class="card-date" id="card-date"></div>
+      <p class="card-caption" id="card-caption"></p>
+    </div>
+    <div class="card-nav">
+      <button class="card-nav-btn" id="card-prev-btn" aria-label="Previous memory">← prev</button>
+      <div style="display:flex;align-items:center;gap:.75rem;flex:1;justify-content:center">
+        <span class="card-counter" id="card-counter"></span>
+        <button class="card-close-btn" id="card-close-btn">Close</button>
+      </div>
+      <button class="card-nav-btn" id="card-next-btn" aria-label="Next memory">next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- =====================================================
+     HUD
+     ===================================================== -->
+<div id="hud">
+  <span class="hud-text" id="hud-text"></span>
+  <span class="hud-dot"></span>
+  <button class="hud-reset-btn" id="hud-reset-btn">Reset view</button>
+</div>
+
+<!-- Pixel — animated robot companion -->
+<iframe
+  id="pixel-companion"
+  src="../pixel/dist/embed.html"
+  allowtransparency="true"
+  scrolling="no"
+  title="Pixel the robot"
+  aria-hidden="true"
+></iframe>
+
+<script>
+// ╔══════════════════════════════════════════════════════════════════════════╗
+// ║                        UNIVERSE CONFIG                                  ║
+// ║  Edit ONLY this section to customize each order.                        ║
+// ║  Do not modify anything below the closing }; of UNIVERSE_CONFIG.        ║
+// ╚══════════════════════════════════════════════════════════════════════════╝
+
+const UNIVERSE_CONFIG = {
+
+  // ── People ─────────────────────────────────────────────────────────────
+  person1: {
+    name: "Kevin",          // Giver's name (shown in sign-off, closing)
+  },
+  person2: {
+    name: "Sanuli",         // Recipient's name (shown in intro title area)
+  },
+
+  // ── Intro screen content ───────────────────────────────────────────────
+  intro: {
+    eyebrow:   "A gift for you",                // small text above title
+    title:     "Our Universe",                  // main hero title
+    subtitle:  "Every star is a moment we shared",   // italic subtitle
+    // Message shown below the divider on intro screen (supports \n)
+    message:   "Some people collect souvenirs.\nWe collected moments.\nThis is our map of them.",
+    buttonText: "Explore our universe",
+    hint:       "Tap any star to relive a memory",
+  },
+
+  // ── Memory types (Act 2 — distinct celestial objects) ───────────────────
+  // Each memory can set `type` to one of these. Each renders as a different
+  // object in space and (optionally) a different card reveal.
+  //   star      — classic twinkling star (default; general moments)
+  //   planet    — slowly shaded rotating sphere (places, homes, people)
+  //   ringed    — planet with a tilted ring (milestones)
+  //   binary    — two stars orbiting a shared center ("the day we became us")
+  //   nebula    — soft glowing cloud (quiet, tender memories)
+  //   comet     — bright head with a trailing tail (trips, adventures)
+  //   supernova — pulsing bright core with radiating spikes (turning points)
+  memoryTypes: {
+    star:      {},
+    planet:    { ring: false },
+    ringed:    { ring: true },
+    binary:    { twin: true },
+    nebula:    { cloud: true },
+    comet:     { tail: true },
+    supernova: { burst: true },
+  },
+
+  // ── Memory nodes ───────────────────────────────────────────────────────
+  // Each entry = one star on the map.
+  // Required: id, title, date, caption
+  // Optional: photo (path or URL), color, size, x, y (0.0–1.0 relative to world)
+  //   If x/y are omitted, positions are auto-generated from the id seed.
+  //   color: overrides the star's glow color for this node
+  //   size: "small" | "medium" | "large" (default "medium")
+  memories: [
+    {
+      id:      "mem_01",
+      type:    "supernova",
+      title:   "The first hello",
+      date:    "March 14, 2022",
+      caption: "I didn't plan for you.\nBut there you were, and suddenly the whole room made sense.\nI think I knew then.",
+      photo:   "photos/moment1.jpeg",
+      color:   "#F5C842",    // gold — the brightest star, the beginning
+      size:    "large",
+      x: 0.18, y: 0.22,
+    },
+    {
+      id:      "mem_02",
+      type:    "star",
+      title:   "Coffee and three hours",
+      date:    "March 21, 2022",
+      caption: "We said we'd meet for one coffee.\nWe left when they closed the café.\nI wasn't ready for it to end.",
+      photo:   "photos/moment2.jpeg",
+      size:    "medium",
+      x: 0.38, y: 0.15,
+    },
+    {
+      id:      "mem_03",
+      type:    "comet",
+      title:   "The drive back at midnight",
+      date:    "April 9, 2022",
+      caption: "The city lights blurred past the window.\nYou were singing quietly to a song I didn't know.\nI never wanted to arrive.",
+      photo:   "photos/moment3.jpeg",
+      size:    "medium",
+      x: 0.62, y: 0.28,
+    },
+    {
+      id:      "mem_04",
+      type:    "comet",
+      title:   "First trip together",
+      date:    "June 3, 2022",
+      caption: "We got lost twice and disagreed about lunch.\nAnd it was still the best weekend I'd had.\nThat's when I was sure.",
+      photo:   "photos/moment4.jpeg",
+      color:   "#C96B8A",
+      size:    "large",
+      x: 0.25, y: 0.52,
+    },
+    {
+      id:      "mem_05",
+      type:    "nebula",
+      title:   "The quiet Sunday",
+      date:    "August 14, 2022",
+      caption: "Nothing happened.\nWe just sat there, you reading, me existing near you.\nI remember thinking: this is enough. This is everything.",
+      photo:   "photos/moment5.jpeg",
+      size:    "small",
+      x: 0.50, y: 0.60,
+    },
+    {
+      id:      "mem_06",
+      type:    "planet",
+      title:   "When you met my family",
+      date:    "October 2, 2022",
+      caption: "You were nervous. I could tell.\nBut you sat at that table and you were so completely yourself.\nThey saw what I see.",
+      photo:   "photos/moment6.jpeg",
+      size:    "medium",
+      x: 0.74, y: 0.48,
+    },
+    {
+      id:      "mem_07",
+      type:    "ringed",
+      title:   "New Year's Eve",
+      date:    "December 31, 2022",
+      caption: "The countdown felt different with you beside me.\nLike the year ending wasn't a loss — it was just us, moving forward together.\nI kissed you at midnight and thought: next year, and the one after that.",
+      photo:   "photos/moment7.jpeg",
+      color:   "#4A7FA5",
+      size:    "large",
+      x: 0.82, y: 0.72,
+    },
+    {
+      id:      "mem_08",
+      type:    "binary",
+      title:   "The argument we learned from",
+      date:    "February 11, 2023",
+      caption: "I don't need to remember what it was about.\nI only remember that we came back to each other.\nThat part — that's the real thing.",
+      photo:   "photos/moment8.jpeg",
+      size:    "small",
+      x: 0.44, y: 0.80,
+    },
+    {
+      id:      "mem_09",
+      type:    "planet",
+      title:   "Our favourite table",
+      date:    "May 20, 2023",
+      caption: "Every city has one — that place that becomes ours.\nThe corner by the window. The order we always get.\nIt doesn't exist without you in it.",
+      photo:   "photos/moment9.jpeg",
+      size:    "medium",
+      x: 0.20, y: 0.75,
+    },
+    {
+      id:      "mem_10",
+      type:    "star",
+      title:   "Today",
+      date:    "Right now",
+      caption: "We're still here.\nStill finding new stars to name.\nThis universe keeps expanding — and I want all of it with you.",
+      photo:   "photos/moment10.jpeg",
+      color:   "#C96B8A",
+      size:    "large",
+      x: 0.65, y: 0.88,
+    },
+  ],
+
+  // ── Closing message (shown at bottom of last card) ─────────────────────
+  closing: {
+    signoff: "— Nipul",
+    note:    "Every star above belongs to a moment I never want to forget.",
+  },
+
+  // ── Ambient discoverables ───────────────────────────────────────────────
+  // A separate decorative layer that drifts behind the memories. Two kinds:
+  //   • ambient   — atmosphere only (satellites, asteroids, stations, islands)
+  //   • surprise  — tappable hidden delights that show a little reaction toast
+  // These never interfere with memory objects. Remove any you don't want, or
+  // set enabled:false to hide the whole layer. Positions are 0–1 of the world.
+  discoverables: {
+    enabled: true,
+    items: [
+      // ── Atmospheric drifters ──
+      { id:"sat_1",   kind:"satellite",   x:0.12, y:0.62, scale:1.0, drift:0.5 },
+      { id:"ast_1",   kind:"asteroids",   x:0.80, y:0.38, scale:1.1, drift:0.3 },
+      { id:"station", kind:"station",     x:0.30, y:0.86, scale:1.0, drift:0.2 },
+      { id:"island",  kind:"island",      x:0.88, y:0.80, scale:1.0, drift:0.25 },
+      // ── Hidden cute surprises (tappable) ──
+      { id:"cat",     kind:"spacecat",    x:0.07, y:0.30, scale:1.0, drift:0.4,
+        reaction:"A space cat! It blinks at you slowly. 🐾" },
+      { id:"ufo",     kind:"ufo_flowers", x:0.93, y:0.55, scale:1.0, drift:0.6,
+        reaction:"A little UFO, carrying flowers. For you, obviously. 💐" },
+      { id:"ship",    kind:"loveship",    x:0.55, y:0.07, scale:1.0, drift:0.7,
+        reaction:"A tiny spaceship trailing a banner: I LOVE YOU 🚀" },
+      { id:"astro",   kind:"astronaut",   x:0.45, y:0.93, scale:1.0, drift:0.3,
+        reaction:"A sleeping astronaut, drifting peacefully. Shh. 😴" },
+      { id:"duck",    kind:"duck",        x:0.70, y:0.92, scale:1.0, drift:0.5,
+        reaction:"A rubber duck in a space helmet. No notes. 🦆" },
+      { id:"notes",   kind:"musicnotes",  x:0.16, y:0.10, scale:1.0, drift:0.5,
+        reaction:"Little notes of our song, floating by. 🎵" },
+    ],
+  },
+
+  // ── ACT 3 — The mystery signal ─────────────────────────────────────────
+  // A faint off-color point pings from the far edge of the galaxy from the
+  // very first second. It decodes in stages as memories are viewed, and at
+  // the final stage resolves into a marked spot the recipient must find and
+  // tap — which triggers the payoff (the hidden star / finale).
+  mystery: {
+    enabled:       true,
+    stages:        4,
+    signalColor:   "#5FE3D0",                 // cyan — cool against the warm sky
+    signalPosition:{ x: 0.92, y: 0.08 },      // far corner (0–1 of the world)
+    lockedHint:    "Signal locked. Keep exploring.",
+    finalPrompt:   "The signal is pointing somewhere. Find it.",
+    resolveLabel:  "↯",                        // mark shown at the resolved spot
+    stageUnlocks: [
+      { atMemories: 2,  reveal: "The signal pulses faster." },
+      { atMemories: 5,  reveal: "It's… a sequence. Coordinates?" },
+      { atMemories: 8,  reveal: "Numbers. A date you'll recognise." },
+      { atMemories: 10, reveal: "It's pointing at one empty spot in the sky." },
+    ],
+    payoff: "hidden_star",   // resolving the mystery reveals the Act 6 trigger
+  },
+
+  // ── Hidden final star ──────────────────────────────────────────────────
+  // A secret star that appears ONLY after every memory has been opened.
+  // This is the emotional climax — the giver's final message + a date invite.
+  hiddenStar: {
+    enabled:      true,
+    unlockToast:  "You found them all.",   // brief message shown when it appears
+    label:        "?",                      // label on the star until clicked
+    color:        "#F5C842",                // gold — the brightest star
+    title:        "One more star",
+    message:      "You've walked through every moment we've made so far.\nBut our universe isn't finished.\nThere's still so much sky left to fill.\n\nSo let me ask you something —",
+    signoff:      "Forever yours,\n— Nipul",
+  },
+
+  // ── Date invitation ────────────────────────────────────────────────────
+  // Shown inside the hidden star's card. She picks one of 3 places, then can
+  // add it to her calendar with one tap.
+  dateInvitation: {
+    enabled:    true,
+    heading:    "Will you go on a date with me?",
+    subheading: "Pick where you'd like to go — I'll handle the rest.",
+    // The date & time of the proposed date (used for the calendar event)
+    dateTimeStart: "2026-07-12T19:00:00",   // ISO local time
+    dateTimeEnd:   "2026-07-12T22:00:00",
+    // 3 place options shown as cards
+    places: [
+      {
+        id:     "place_1",
+        name:   "Dinner by the sea",
+        detail: "That seafood place you loved in Mount Lavinia",
+        emoji:  "🌊",
+        location: "Mount Lavinia Beach, Sri Lanka",
+      },
+      {
+        id:     "place_2",
+        name:   "Rooftop & city lights",
+        detail: "Cocktails above the skyline, just us",
+        emoji:  "🌆",
+        location: "Colombo City, Sri Lanka",
+      },
+      {
+        id:     "place_3",
+        name:   "Hill country escape",
+        detail: "A quiet weekend among the tea hills",
+        emoji:  "⛰️",
+        location: "Ella, Sri Lanka",
+      },
+    ],
+    eventTitle:   "A date with Nipul 💛",  // calendar event title
+    confirmText:  "I'd love to. 💛",         // shown after she picks a place
+  },
+
+  // ── ACT 1 — Creation sequence (narrator + star birth) ───────────────────
+  // The universe is BORN from the relationship: a single light splits into
+  // stars, one per memory, as narrator lines fade in. Skippable.
+  narrative: {
+    enabled:      true,
+    skipAfterMs:  26000,        // safety auto-finish even if untouched
+    lineFadeMs:   1200,         // each narrator line fade in/out duration
+    openingLines: [
+      "Before there was a universe… there was a moment.",
+      "And from every moment after, a star was born.",
+      "This is ours.",
+    ],
+    voiceover:    null,         // optional path to a real recorded narration mp3
+  },
+
+  // ── In-space title ─────────────────────────────────────────────────────
+  // A title + subtitle that fade in gently inside the universe after the
+  // flythrough — like a film title over the opening shot.
+  spaceTitle: {
+    enabled:   true,
+    title:     "Our Universe",
+    subtitle:  "for Sanuli — every star is a moment we shared",
+    position:  "top",     // "top" or "center"
+  },
+
+  // ── Visual theme ───────────────────────────────────────────────────────
+  theme: {
+    void:          "#060612",   // deep space
+    nebula:        "#0d0d2b",   // subtle depth layer
+    starDefault:   "#E8E8FF",   // default star glow
+    connectionLine:"rgba(200,200,255,0.06)",  // (legacy) constellation line color
+    connectionRGB: { r: 200, g: 170, b: 255 }, // glowing ray color (rose-violet)
+    particleColor: "#C8C8FF",   // ambient floating dust
+    fontDisplay:   "'Palatino Linotype', Palatino, Georgia, serif",
+    fontBody:      "system-ui, -apple-system, sans-serif",
+  },
+
+  // ── Cinematic intro & drift ────────────────────────────────────────────
+  // flythrough: zoom from deep space into the galaxy on launch
+  // drift: universe slowly floats after flythrough ends
+  cinematic: {
+    flythrough:          true,   // animate zoom 0.12 → normal zoom over flythroughMs
+    flythroughMs:        3200,   // duration of the zoom-in (ms)
+    drift:               true,   // slow ambient pan after flythrough
+    driftSpeed:          0.55,   // world-units per second (keep 0.3–1.0)
+    driftSeed:           7,      // change to get a different drift angle per order
+
+    constellationReveal:    true, // lines draw themselves after flythrough
+    lineRevealDurationMs:   400,  // how long each line takes to grow
+    lineRevealStaggerMs:    200,  // delay between consecutive lines
+
+    zoomToStar:          true,   // travel the camera to a star before opening it
+    zoomToStarMs:        1500,   // travel duration before the card opens (slower = smoother)
+    zoomToStarFactor:    3.4,    // how much to zoom in on the star (×current zoom)
+    zoomToStarMaxZoom:   2.2,    // absolute zoom cap when arriving at a star
+  },
+
+  // ── Ambient audio ──────────────────────────────────────────────────────
+  // Generative Web Audio — a simple, slow, melodic space lullaby (no files).
+  audio: {
+    enabled:        true,    // set false to disable entirely
+    masterVolume:   0.16,    // overall volume 0.0–1.0
+    // The melody plays slow, sparse notes from this scale (Hz).
+    // Default = a warm major pentatonic — gentle and romantic, never sad.
+    melodyNotes:    [392.00, 440.00, 523.25, 587.33, 659.25, 783.99],
+    melodyGapMin:   2.6,     // min seconds between melody notes
+    melodyGapMax:   4.8,     // max seconds between melody notes
+    padVolume:      0.05,    // soft sustained background chord volume
+    // Star-click sound: a soft romantic "wish" — a gentle rising arpeggio
+    clickNotes:     [523.25, 659.25, 783.99, 1046.50],  // C-E-G-C arpeggio
+    clickVolume:    0.12,
+  },
+
+  // ── Protection ─────────────────────────────────────────────────────────
+  // Set to null to disable. unlockDate/expiresAt: "YYYY-MM-DD" string.
+  unlockDate:    null,
+  expiresAt:     null,
+  allowedDomain: null,    // e.g. "heartplay.com" — locks to your domain only
+
+};
+
+// ╔══════════════════════════════════════════════════════════════════════════╗
+// ║  END OF CONFIG — Do not edit below this line when customizing orders.   ║
+// ╚══════════════════════════════════════════════════════════════════════════╝
+
+
+// ═══════════════════════════════════════════════════════
+//  PROTECTION
+// ═══════════════════════════════════════════════════════
+(function protectionCheck() {
+  const cfg = UNIVERSE_CONFIG;
+
+  // Domain lock
+  if (cfg.allowedDomain) {
+    const host = window.location.hostname;
+    if (!host.includes(cfg.allowedDomain) && host !== 'localhost' && host !== '127.0.0.1') {
+      document.body.innerHTML = '';
+      return;
+    }
+  }
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const pScreen = document.getElementById('protection-screen');
+  const pIcon   = document.getElementById('protection-icon');
+  const pTitle  = document.getElementById('protection-title');
+  const pMsg    = document.getElementById('protection-msg');
+
+  function showProtection(icon, title, msg) {
+    pIcon.textContent  = icon;
+    pTitle.textContent = title;
+    pMsg.textContent   = msg;
+    pScreen.classList.add('show');
+    document.getElementById('intro-screen').style.display = 'none';
+  }
+
+  if (cfg.unlockDate) {
+    const unlock = new Date(cfg.unlockDate); unlock.setHours(0,0,0,0);
+    if (today < unlock) {
+      const formatted = unlock.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+      showProtection('🔒', 'Not yet…',
+        `This gift is waiting for you.\nCome back on ${formatted}.`);
+      return;
+    }
+  }
+
+  if (cfg.expiresAt) {
+    const expires = new Date(cfg.expiresAt); expires.setHours(0,0,0,0);
+    if (today > expires) {
+      showProtection('✦',
+        'This universe has gone quiet.',
+        `This experience has expired.\nAsk ${cfg.person1.name} to renew it — your story deserves to stay alive.`);
+      return;
+    }
+  }
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  STORY — the act state machine (the spine)
+//  Everything reads from this. Acts advance as the recipient
+//  genuinely explores, so engagement time is structural.
+// ═══════════════════════════════════════════════════════
+const Story = (function () {
+  const ACTS = ['wonder','discovery','mystery','connection','future','revelation','letter'];
+  let act = 'wonder';
+  let memoriesSeen = 0;
+  let voicesHeard = 0;
+  let futuresSeen = 0;
+  let mysteryStage = 0;          // 0..N as the signal is decoded
+  const listeners = [];
+
+  function on(fn){ listeners.push(fn); }
+  function emit(evt){ listeners.forEach(f => { try { f(evt, snapshot()); } catch(e){} }); }
+  function snapshot(){ return { act, memoriesSeen, voicesHeard, futuresSeen, mysteryStage }; }
+
+  // Called when a memory finishes being viewed
+  function memoryViewed(idx){ memoriesSeen++; emit('memoryViewed'); evaluate(); }
+  function voiceHeard(){ voicesHeard++; emit('voiceHeard'); evaluate(); }
+  function futureViewed(){ futuresSeen++; emit('futureViewed'); evaluate(); }
+  function advanceMystery(){ mysteryStage++; emit('mysteryAdvanced'); evaluate(); }
+
+  // The gates that move us between acts
+  function evaluate(){
+    const total = (UNIVERSE_CONFIG.memories || []).length || 1;
+    if (act==='wonder'      && memoriesSeen >= 1)                       setAct('discovery');
+    if (act==='discovery'   && memoriesSeen >= Math.ceil(total*0.5))    setAct('mystery');
+    if (act==='mystery'     && mysteryStage >= (UNIVERSE_CONFIG.mystery?.stages || 3)) setAct('connection');
+    if (act==='connection'  && memoriesSeen >= total)                  setAct('future');
+    if (act==='future'      && futuresSeen >= (UNIVERSE_CONFIG.future?.requiredToAdvance || 1)) setAct('revelation');
+    // 'revelation' → 'letter' is triggered by the finale sequence completing
+  }
+
+  function setAct(next){
+    if (act === next || ACTS.indexOf(next) === -1) return;
+    act = next;
+    emit('actChanged');
+    if (typeof Audio !== 'undefined' && Audio.evolveTo) Audio.evolveTo(next);  // music responds
+  }
+
+  return {
+    on, snapshot, memoryViewed, voiceHeard, futureViewed, advanceMystery, setAct,
+    get act(){ return act; },
+  };
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════════════════════
+// Seeded random — same config always produces same positions
+function seededRand(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+function strToSeed(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h) + str.charCodeAt(i);
+  return Math.abs(h);
+}
+
+function hexToRgb(hex) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return {r,g,b};
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+// Smooth acceleration and deceleration — ideal for camera travel
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+
+// ═══════════════════════════════════════════════════════
+//  INTRO SCREEN SETUP
+// ═══════════════════════════════════════════════════════
+(function setupIntro() {
+  const cfg = UNIVERSE_CONFIG;
+  const intro = cfg.intro;
+
+  document.getElementById('intro-eyebrow').textContent  = intro.eyebrow || 'A gift for you';
+  document.getElementById('intro-title').textContent    = intro.title || 'Our Universe';
+  document.getElementById('intro-subtitle').textContent = intro.subtitle || '';
+  document.getElementById('intro-message').textContent  = intro.message || '';
+  document.getElementById('intro-btn').textContent      = intro.buttonText || 'Begin exploring';
+  document.getElementById('intro-hint').textContent     = intro.hint || 'Tap any star to open a memory';
+
+  // Sprinkle small static stars in the intro background
+  const bg = document.getElementById('intro-stars-bg');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    const size = Math.random() * 2 + 1;
+    Object.assign(s.style, {
+      position: 'absolute',
+      width:  size + 'px',
+      height: size + 'px',
+      borderRadius: '50%',
+      background: '#fff',
+      left:  (Math.random() * 100) + '%',
+      top:   (Math.random() * 100) + '%',
+      opacity: (Math.random() * 0.5 + 0.1).toString(),
+      animation: `pulse ${(Math.random()*3+2).toFixed(1)}s ease-in-out ${(Math.random()*2).toFixed(1)}s infinite`,
+    });
+    bg.appendChild(s);
+  }
+
+  document.getElementById('intro-btn').addEventListener('click', launchUniverse);
+  document.addEventListener('keydown', function onKey(e) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const intro = document.getElementById('intro-screen');
+      if (!intro.classList.contains('hidden')) {
+        launchUniverse();
+        document.removeEventListener('keydown', onKey);
+      }
+    }
+  });
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  LAUNCH UNIVERSE
+// ═══════════════════════════════════════════════════════
+function launchUniverse() {
+  document.getElementById('intro-screen').classList.add('hidden');
+
+  // Populate the in-space title from config
+  const st = UNIVERSE_CONFIG.spaceTitle || {};
+  if (st.enabled !== false) {
+    const titleEl = document.getElementById('space-title');
+    const tText   = document.getElementById('space-title-text');
+    const sText   = document.getElementById('space-subtitle-text');
+    tText.textContent = st.title || '';
+    sText.textContent = st.subtitle || '';
+    titleEl.classList.add(st.position === 'center' ? 'center' : 'top');
+  }
+
+  setTimeout(() => {
+    document.getElementById('hud').classList.add('visible');
+    document.getElementById('pixel-companion').classList.add('visible');
+    Universe.start();
+  }, 400);
+}
+
+// Reveal the in-space title (called by the engine after the flythrough)
+function revealSpaceTitle() {
+  const st = UNIVERSE_CONFIG.spaceTitle || {};
+  if (st.enabled === false) return;
+  const el = document.getElementById('space-title');
+  if (el) el.classList.add('visible');
+}
+
+// Dim/undim the title when a card opens/closes
+function dimSpaceTitle(dim) {
+  const el = document.getElementById('space-title');
+  if (el) el.classList.toggle('dimmed', dim);
+}
+
+// ── ACT 1 narrator ─────────────────────────────────────────────────────────
+let _narrTimers = [];
+function startNarration() {
+  const narr = UNIVERSE_CONFIG.narrative || {};
+  const lines = narr.openingLines || [];
+  const lineEl = document.getElementById('narrator-line');
+  const skipBtn = document.getElementById('skip-intro');
+  if (skipBtn) skipBtn.classList.add('visible');
+  if (!lineEl || !lines.length) return;
+
+  const fade = narr.lineFadeMs || 1200;
+  const hold = 2600;                 // how long each line stays fully visible
+  let t = 300;                       // small initial delay
+
+  lines.forEach((text, i) => {
+    // show
+    _narrTimers.push(setTimeout(() => {
+      lineEl.textContent = text;
+      lineEl.classList.add('show');
+    }, t));
+    t += fade + hold;
+    // hide (except keep the last line a touch longer before it fades)
+    _narrTimers.push(setTimeout(() => {
+      lineEl.classList.remove('show');
+    }, t));
+    t += fade;
+  });
+}
+
+function endNarration() {
+  _narrTimers.forEach(clearTimeout);
+  _narrTimers = [];
+  const lineEl = document.getElementById('narrator-line');
+  const skipBtn = document.getElementById('skip-intro');
+  if (lineEl) lineEl.classList.remove('show');
+  if (skipBtn) skipBtn.classList.remove('visible');
+}
+
+// Skip button → jump to end of creation sequence
+(function wireSkip(){
+  const skipBtn = document.getElementById('skip-intro');
+  if (skipBtn) {
+    skipBtn.addEventListener('click', () => {
+      if (typeof Universe !== 'undefined' && Universe.skipCreation) Universe.skipCreation();
+    });
+  }
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  UNIVERSE — CANVAS ENGINE
+// ═══════════════════════════════════════════════════════
+const Universe = (function() {
+
+  const cfg = UNIVERSE_CONFIG;
+  const canvas = document.getElementById('universe-canvas');
+  const ctx = canvas.getContext('2d');
+
+  // World dimensions — larger than viewport so user can pan
+  // Bigger world = more space between memories, a grander universe.
+  const WORLD_W = 5200;
+  const WORLD_H = 3800;
+
+  // Camera state
+  let cam = { x: 0, y: 0, zoom: 1 };
+  let targetCam = { x: 0, y: 0, zoom: 1 };
+  let isDragging = false;
+  let dragStart = { x: 0, y: 0, camX: 0, camY: 0 };
+  let lastPointers = {};
+
+  // Star data (built from config)
+  let stars = [];
+  // Background decorative stars
+  let bgStars = [];
+  // Nebula clouds
+  let nebulae = [];
+  // Particle system
+  let particles = [];
+  // Ambient discoverables (decorative + cute surprises)
+  let discoverables = [];
+
+  const MIN_ZOOM = 0.18;
+  const MAX_ZOOM = 3.5;
+  const STAR_SIZES = { small: 11, medium: 16, large: 23 };
+
+  let animFrame = null;
+  let hoveredStar = null;
+  let time = 0;
+
+  // ── Flythrough & drift state ─────────────────────────────────────────────
+  let flythroughActive  = false;   // true during the zoom-in animation
+  let flythroughStart   = 0;       // performance.now() when flythrough began
+  let flythroughFrom    = 0.12;    // starting zoom
+  let flythroughTo      = 1;       // target zoom (set after centerOnWorld)
+  let driftActive       = false;   // true after flythrough ends
+  let driftVx           = 0;       // world-units/frame drift velocity X
+  let driftVy           = 0;       // world-units/frame drift velocity Y
+
+  // ── Constellation self-draw state ────────────────────────────────────────
+  let lineProgress      = [];      // 0→1 per constellation line
+  let lineRevealActive  = false;   // true while lines are drawing themselves
+  let lineRevealStart   = 0;       // performance.now() when reveal began
+
+  // ── Act 1 creation sequence state ─────────────────────────────────────────
+  let creationActive    = false;   // true while stars are being born
+  let creationStart     = 0;       // performance.now() when sequence began
+  let creationDone      = false;   // true once all stars have arrived
+
+  // ── Zoom-to-star state ───────────────────────────────────────────────────
+  let preZoomCam        = null;    // camera state saved before zooming to a star
+  let pendingMemoryIdx  = -1;      // memory index waiting to open after zoom
+
+  // ── Camera tween (eased travel for zoom-to-star and back) ────────────────
+  let camTween = {
+    active: false,
+    startTime: 0,
+    duration: 1000,
+    fromX: 0, fromY: 0, fromZoom: 1,
+    toX: 0, toY: 0, toZoom: 1,
+  };
+
+  // ── Hidden star / discovery state ────────────────────────────────────────
+  let seenMemories   = new Set();  // memory indices that have been opened
+  let hiddenStar     = null;       // the secret star object (null until built)
+  let hiddenRevealed = false;      // true once it has appeared
+  let hiddenRevealAt = 0;          // performance.now() when it appeared (for anim)
+
+  // ── Act 3 mystery signal state ───────────────────────────────────────────
+  let signalStage    = 0;          // how many stage thresholds passed
+  let signalResolved = false;      // true at final stage — a tappable spot exists
+  let signalWX = 0, signalWY = 0;  // world position of the signal
+  let signalResolvedWX = 0, signalResolvedWY = 0;  // the "empty spot" to find
+  let signalPingT    = 0;          // accumulates for the radar ping animation
+
+  // ── Build star data from config ─────────────────────────────────────────
+  function buildStars() {
+    stars = cfg.memories.map((mem, i) => {
+      const rand = seededRand(strToSeed(mem.id));
+
+      // Use provided position or generate from seed
+      let wx, wy;
+      if (typeof mem.x === 'number' && typeof mem.y === 'number') {
+        wx = mem.x * WORLD_W;
+        wy = mem.y * WORLD_H;
+      } else {
+        // margin so stars don't hug edges
+        wx = (rand() * 0.75 + 0.1) * WORLD_W;
+        wy = (rand() * 0.75 + 0.1) * WORLD_H;
+      }
+
+      const color = mem.color || cfg.theme.starDefault;
+      const rgb = hexToRgb(color);
+      const radius = STAR_SIZES[mem.size || 'medium'];
+
+      // Pulse offset so all stars don't pulse together
+      const pulseOffset = rand() * Math.PI * 2;
+      const pulseSpeed  = rand() * 0.6 + 0.4;
+
+      // ── Memory type (Act 2 — distinct celestial objects) ──
+      const type = mem.type || 'star';
+
+      return {
+        id:          mem.id,
+        index:       i,
+        memoryIndex: i,
+        wx, wy,
+        radius,
+        color,
+        rgb,
+        pulseOffset,
+        pulseSpeed,
+        title:       mem.title,
+        label:       mem.title,
+        glowRadius:  radius * 3.5,
+        // ── Memory type rendering data ──
+        type,
+        orbitPhase:  rand() * Math.PI * 2,     // for binary orbit + planet rotation
+        cometAngle:  rand() * Math.PI * 2,      // direction a comet's tail points
+        nebulaSeed:  Math.floor(rand() * 1000), // stable cloud shape
+        ringTilt:    (rand() * 0.5 + 0.25),     // ringed-planet ring tilt 0.25–0.75
+        // ── Act 1 creation sequence ──
+        birthProgress: 0,        // 0 = at galaxy center, 1 = final position
+        birthDelay:    i * 600,  // staggered launch (ms from sequence start)
+        born:          false,    // set true once it has launched (for the note)
+      };
+    });
+  }
+
+  // ── Build the hidden final star (center of the galaxy) ──────────────────
+  function buildHiddenStar() {
+    const hs = cfg.hiddenStar;
+    if (!hs || hs.enabled === false) { hiddenStar = null; return; }
+    const color = hs.color || '#F5C842';
+    hiddenStar = {
+      id:          'hidden_star',
+      isHidden:    true,
+      memoryIndex: -99,            // special marker
+      wx: WORLD_W / 2,
+      wy: WORLD_H / 2,
+      radius: 18,
+      color,
+      rgb: hexToRgb(color),
+      pulseOffset: 0,
+      pulseSpeed: 0.8,
+      title: hs.title || 'One more star',
+      label: hs.label || '?',
+      glowRadius: 18 * 4.5,
+    };
+  }
+
+  // ── Act 3 — initialise the mystery signal ───────────────────────────────
+  function initSignal() {
+    const my = cfg.mystery;
+    if (!my || my.enabled === false) { signalStage = -1; return; }
+    const pos = my.signalPosition || { x: 0.92, y: 0.08 };
+    signalWX = pos.x * WORLD_W;
+    signalWY = pos.y * WORLD_H;
+    // The resolved "empty spot" the user must find = where the hidden star is.
+    // (So the mystery literally points at the finale trigger.)
+    signalResolvedWX = (hiddenStar ? hiddenStar.wx : WORLD_W / 2);
+    signalResolvedWY = (hiddenStar ? hiddenStar.wy : WORLD_H / 2);
+    signalStage = 0;
+    signalResolved = false;
+  }
+
+  // Re-evaluate the signal stage from how many memories have been seen
+  function updateSignalStage() {
+    const my = cfg.mystery;
+    if (!my || my.enabled === false || signalStage < 0) return;
+    const unlocks = my.stageUnlocks || [];
+    const seen = seenMemories.size;
+    let newStage = 0;
+    for (let i = 0; i < unlocks.length; i++) {
+      if (seen >= unlocks[i].atMemories) newStage = i + 1;
+    }
+    if (newStage > signalStage) {
+      // Advance one or more stages; show the latest reveal line
+      const justReached = unlocks[newStage - 1];
+      signalStage = newStage;
+      if (typeof Story !== 'undefined') {
+        // keep Story's mysteryStage in sync (drives act gating)
+        while (Story.snapshot().mysteryStage < signalStage) Story.advanceMystery();
+      }
+      if (justReached && justReached.reveal) {
+        showSignalToast(justReached.reveal);
+      }
+      // Final stage: the signal resolves into a findable empty coordinate
+      if (signalStage >= unlocks.length) {
+        signalResolved = true;
+        setTimeout(() => {
+          showSignalToast(my.finalPrompt || 'The signal is pointing somewhere. Find it.');
+        }, 2600);
+      }
+    }
+  }
+
+  // Toast specifically styled for the cyan signal
+  function showSignalToast(text) {
+    let toast = document.getElementById('signal-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'signal-toast';
+      const col = (cfg.mystery && cfg.mystery.signalColor) || '#5FE3D0';
+      toast.style.cssText = `
+        position: fixed; left: 50%; top: 14%;
+        transform: translate(-50%, -10px);
+        font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+        font-style: italic; font-size: clamp(1rem, 2.6vw, 1.3rem);
+        color: ${col}; text-align: center; z-index: 70;
+        text-shadow: 0 0 20px ${col}99, 0 2px 18px rgba(0,0,0,0.7);
+        opacity: 0; transition: opacity 0.9s ease, transform 0.9s ease;
+        pointer-events: none; letter-spacing: 0.03em; padding: 0 1rem;
+        max-width: 90vw;
+      `;
+      document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+    });
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translate(-50%, -10px)';
+    }, 4000);
+  }
+
+  // ── Discovery tracking ──────────────────────────────────────────────────
+  function markSeen(memoryIndex) {
+    if (memoryIndex < 0) return;
+    const isNew = !seenMemories.has(memoryIndex);
+    seenMemories.add(memoryIndex);
+    // Tell the Story spine — only count each memory once
+    if (isNew && typeof Story !== 'undefined') Story.memoryViewed(memoryIndex);
+    refreshHUD();
+    updateSignalStage();   // advance the mystery signal
+    checkAllSeen();
+  }
+
+  function checkAllSeen() {
+    if (hiddenRevealed || !hiddenStar) return;
+    const my = cfg.mystery;
+    const mysteryOn = my && my.enabled !== false;
+    // When the mystery is active, the hidden star is NOT auto-revealed —
+    // the recipient must find and tap the resolved signal. Otherwise (mystery
+    // off) keep the original behaviour: reveal once all memories are seen.
+    if (!mysteryOn && seenMemories.size >= cfg.memories.length) {
+      revealHiddenStar();
+    }
+  }
+
+  function revealHiddenStar() {
+    hiddenRevealed = true;
+    hiddenRevealAt = performance.now();
+
+    // Add the hidden star to the live stars array so it renders + is clickable
+    stars.push(hiddenStar);
+
+    // Dramatic particle burst from the center
+    spawnBurst(hiddenStar.wx, hiddenStar.wy, hiddenStar.rgb, 70);
+
+    // Gently travel the camera to the new star so she notices it
+    setTimeout(() => {
+      startCamTween(hiddenStar.wx, hiddenStar.wy,
+        Math.min(MAX_ZOOM, 1.3), 2200);
+    }, 350);
+
+    // Show the toast
+    showHiddenToast(cfg.hiddenStar.unlockToast || 'You found them all.');
+  }
+
+  // Burst of particles outward from a point (used for the hidden reveal)
+  function spawnBurst(wx, wy, rgb, count) {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+      const speed = Math.random() * 3 + 1.2;
+      particles.push({
+        wx, wy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1.0,
+        decay: Math.random() * 0.012 + 0.006,
+        r: Math.random() * 2 + 1,
+        opacity: Math.random() * 0.5 + 0.5,
+        burst: true,
+        rgb,
+      });
+    }
+  }
+
+  // Toast shown when the hidden star appears
+  function showHiddenToast(text) {
+    let toast = document.getElementById('hidden-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'hidden-toast';
+      toast.style.cssText = `
+        position: fixed; left: 50%; top: 22%;
+        transform: translate(-50%, -10px);
+        font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+        font-style: italic; font-size: clamp(1.1rem, 3vw, 1.5rem);
+        color: #F5E6A8; text-align: center; z-index: 90;
+        text-shadow: 0 0 24px rgba(245,200,66,0.6);
+        opacity: 0; transition: opacity 1s ease, transform 1s ease;
+        pointer-events: none; letter-spacing: 0.04em; padding: 0 1rem;
+      `;
+      document.body.appendChild(toast);
+    }
+    toast.textContent = text;
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+    });
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translate(-50%, -10px)';
+    }, 4200);
+  }
+
+  // ── Build background stars (3 parallax layers, screen-tiling) ───────────
+  // Stars are stored in NORMALIZED tile coordinates [0,1) and tiled across the
+  // screen at draw time, so they always fill the viewport — including the
+  // right and bottom edges — no matter where the camera is or how wide the
+  // screen is.
+  function buildBgStars() {
+    bgStars = [];
+    const rand = seededRand(42);
+
+    // [count, parallaxSpeed, sizeMin, sizeMax, opMin, opMax, glow]
+    // The "close" layer is the foreground — bigger, brighter, faster parallax
+    // so it clearly reads as nearby when you scroll.
+    const LAYERS = [
+      { count: 220, speed: 0.020, sMin: 0.4, sMax: 1.0, oMin: 0.10, oMax: 0.30, glow: 0 },  // far
+      { count: 150, speed: 0.055, sMin: 1.0, sMax: 2.2, oMin: 0.22, oMax: 0.52, glow: 1 },  // mid
+      { count: 70,  speed: 0.110, sMin: 2.6, sMax: 4.6, oMin: 0.45, oMax: 0.85, glow: 5 },  // close
+    ];
+
+    for (let li = 0; li < LAYERS.length; li++) {
+      const L = LAYERS[li];
+      for (let i = 0; i < L.count; i++) {
+        bgStars.push({
+          nx: rand(),                 // normalized 0–1 within a tile
+          ny: rand(),
+          r:  rand() * (L.sMax - L.sMin) + L.sMin,
+          opacity: rand() * (L.oMax - L.oMin) + L.oMin,
+          twinkleOffset: rand() * Math.PI * 2,
+          twinkleSpeed:  rand() * 0.8 + 0.3,
+          speed: L.speed,             // parallax factor (pixels of drift per world unit)
+          glow:  L.glow,
+        });
+      }
+    }
+  }
+
+  // ── Build ambient discoverables from config ─────────────────────────────
+  function buildDiscoverables() {
+    discoverables = [];
+    const d = cfg.discoverables;
+    if (!d || d.enabled === false || !Array.isArray(d.items)) return;
+    d.items.forEach((it, i) => {
+      const rand = seededRand(strToSeed(it.id || ('disc'+i)));
+      discoverables.push({
+        id:       it.id || ('disc'+i),
+        kind:     it.kind || 'satellite',
+        baseWx:   (it.x !== undefined ? it.x : rand()) * WORLD_W,
+        baseWy:   (it.y !== undefined ? it.y : rand()) * WORLD_H,
+        scale:    it.scale || 1,
+        drift:    it.drift !== undefined ? it.drift : 0.4,
+        reaction: it.reaction || null,     // tappable surprise if set
+        phase:    rand() * Math.PI * 2,    // unique drift/animation phase
+        seed:     strToSeed(it.id || ('d'+i)),
+        found:    false,
+      });
+    });
+  }
+
+  // Current drifting world position of a discoverable (gentle float)
+  function discPos(d) {
+    const t = time * 0.15 * d.drift;
+    return {
+      wx: d.baseWx + Math.cos(t + d.phase) * 60 * d.drift,
+      wy: d.baseWy + Math.sin(t * 0.8 + d.phase) * 40 * d.drift,
+    };
+  }
+
+  // ── Build nebula clouds ─────────────────────────────────────────────────
+  function buildNebulae() {
+    nebulae = [];
+    const rand = seededRand(77);
+    const colors = [
+      [201,107,138],  // rose
+      [74,127,165],   // blue
+      [80,60,140],    // purple
+    ];
+    for (let i = 0; i < 12; i++) {
+      const c = colors[Math.floor(rand() * colors.length)];
+      nebulae.push({
+        wx: rand() * WORLD_W,
+        wy: rand() * WORLD_H,
+        rx: rand() * 480 + 220,   // larger clouds for the bigger world
+        ry: rand() * 320 + 140,
+        r:  c[0], g: c[1], b: c[2],
+        opacity: rand() * 0.06 + 0.02,
+        rotation: rand() * Math.PI,
+        // Breathing: slow opacity pulse + even slower scale wobble
+        pulseOffset: rand() * Math.PI * 2,
+        pulseSpeed:  rand() * 0.3 + 0.1,   // ~6–12s period
+      });
+    }
+  }
+
+  // ── Particle system ─────────────────────────────────────────────────────
+  function spawnParticle() {
+    const rand = Math.random;
+    particles.push({
+      wx: rand() * WORLD_W,
+      wy: rand() * WORLD_H,
+      vx: (rand() - 0.5) * 0.15,
+      vy: -rand() * 0.18 - 0.05,
+      life: 1.0,
+      decay: rand() * 0.0008 + 0.0003,
+      r: rand() * 1.5 + 0.5,
+      opacity: rand() * 0.4 + 0.1,
+    });
+  }
+
+  function updateParticles() {
+    if (particles.length < 280 && Math.random() < 0.5) spawnParticle();
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.wx += p.vx;
+      p.wy += p.vy;
+      // Burst particles slow down over time (friction) for an explosion feel
+      if (p.burst) { p.vx *= 0.96; p.vy *= 0.96; }
+      p.life -= p.decay;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  // ── Camera utilities ────────────────────────────────────────────────────
+  function worldToScreen(wx, wy) {
+    return {
+      sx: (wx - cam.x) * cam.zoom + canvas.width  / 2,
+      sy: (wy - cam.y) * cam.zoom + canvas.height / 2,
+    };
+  }
+
+  function screenToWorld(sx, sy) {
+    return {
+      wx: (sx - canvas.width  / 2) / cam.zoom + cam.x,
+      wy: (sy - canvas.height / 2) / cam.zoom + cam.y,
+    };
+  }
+
+  function clampCamera() {
+    const hw = canvas.width  / 2 / cam.zoom;
+    const hh = canvas.height / 2 / cam.zoom;
+    const pad = 900;   // generous padding = lots of open space to drift into
+    cam.x = Math.max(-pad + hw, Math.min(WORLD_W + pad - hw, cam.x));
+    cam.y = Math.max(-pad + hh, Math.min(WORLD_H + pad - hh, cam.y));
+  }
+
+  function centerOnWorld() {
+    cam.x = WORLD_W / 2;
+    cam.y = WORLD_H / 2;
+
+    // Zoom so the constellation fills more of the screen — closer and more
+    // immersive, while still leaving some open sky around the edges.
+    const zx = canvas.width  / WORLD_W * 0.92;
+    const zy = canvas.height / WORLD_H * 0.92;
+    cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.min(zx, zy)));
+    targetCam = { ...cam };
+  }
+
+  // For high-DPI sharpness on retina screens
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  MEMORY TYPE RENDERING (Act 2 — distinct celestial objects)
+  //  Each helper draws one object type at (sx,sy) with screen-space
+  //  radius R, the star's rgb, and the shared pulse/hover values.
+  // ═══════════════════════════════════════════════════════
+
+  // Soft outer glow shared by most objects
+  function drawGlow(sx, sy, glowR, r, g, b, strong) {
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, glowR);
+    glow.addColorStop(0,   `rgba(${r},${g},${b},${strong ? 0.35 : 0.18})`);
+    glow.addColorStop(0.4, `rgba(${r},${g},${b},${strong ? 0.12 : 0.06})`);
+    glow.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, glowR, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // A glowing star body (also the core of supernova / binary)
+  function drawStarBody(sx, sy, R, r, g, b, coreBright) {
+    const body = ctx.createRadialGradient(sx - R*0.3, sy - R*0.3, 0, sx, sy, R);
+    body.addColorStop(0, `rgba(255,255,255,${coreBright !== undefined ? coreBright : 0.95})`);
+    body.addColorStop(0.4, `rgba(${r},${g},${b},1)`);
+    body.addColorStop(1,   `rgba(${r},${g},${b},0.7)`);
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // PLANET — a shaded sphere with a terminator (day/night) line
+  function drawPlanet(star, sx, sy, R, r, g, b) {
+    // base sphere
+    const base = ctx.createRadialGradient(sx - R*0.35, sy - R*0.35, R*0.1, sx, sy, R);
+    base.addColorStop(0, `rgba(${Math.min(255,r+60)},${Math.min(255,g+60)},${Math.min(255,b+60)},1)`);
+    base.addColorStop(0.7, `rgba(${r},${g},${b},1)`);
+    base.addColorStop(1, `rgba(${Math.max(0,r*0.4)},${Math.max(0,g*0.4)},${Math.max(0,b*0.4)},1)`);
+    ctx.fillStyle = base;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // slow surface band that rotates (gives a sense of spin)
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.clip();
+    const band = (Math.sin(time * 0.4 + star.orbitPhase) * R * 0.6);
+    ctx.strokeStyle = `rgba(255,255,255,0.10)`;
+    ctx.lineWidth = R * 0.25;
+    ctx.beginPath();
+    ctx.moveTo(sx - R, sy + band - R*0.2);
+    ctx.lineTo(sx + R, sy + band - R*0.2);
+    ctx.stroke();
+    ctx.restore();
+
+    // crescent shadow on one edge
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    const shadow = ctx.createRadialGradient(sx + R*0.5, sy + R*0.3, R*0.2, sx + R*0.2, sy, R*1.3);
+    shadow.addColorStop(0, 'rgba(0,0,0,0)');
+    shadow.addColorStop(1, 'rgba(0,0,0,0.55)');
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // RINGED — a planet plus a tilted ring
+  function drawRinged(star, sx, sy, R, r, g, b) {
+    // ring behind
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.5);
+    ctx.scale(1, star.ringTilt);
+    ctx.strokeStyle = `rgba(${Math.min(255,r+40)},${Math.min(255,g+40)},${Math.min(255,b+40)},0.5)`;
+    ctx.lineWidth = R * 0.28;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 2.0, Math.PI, Math.PI * 2);  // back half
+    ctx.stroke();
+    ctx.restore();
+
+    drawPlanet(star, sx, sy, R, r, g, b);
+
+    // ring front
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.5);
+    ctx.scale(1, star.ringTilt);
+    ctx.strokeStyle = `rgba(${Math.min(255,r+70)},${Math.min(255,g+70)},${Math.min(255,b+70)},0.75)`;
+    ctx.lineWidth = R * 0.28;
+    ctx.beginPath();
+    ctx.arc(0, 0, R * 2.0, 0, Math.PI);             // front half
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // BINARY — two stars orbiting a shared center
+  function drawBinary(star, sx, sy, R, r, g, b) {
+    const sep = R * 2.4;
+    const ang = time * 0.6 + star.orbitPhase;
+    const ax = sx + Math.cos(ang) * sep, ay = sy + Math.sin(ang) * sep * 0.6;
+    const bx = sx - Math.cos(ang) * sep, by = sy - Math.sin(ang) * sep * 0.6;
+    // each orbiting star gets its own soft glow so the pair reads clearly
+    drawGlow(ax, ay, R * 2.6, r, g, b, false);
+    drawGlow(bx, by, R * 2.6, 255, 255, 255, false);
+    drawStarBody(ax, ay, R * 1.05, r, g, b);
+    drawStarBody(bx, by, R * 1.05, 255, 255, 255);
+    // faint orbit trail
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.14)`;
+    ctx.lineWidth = 1;
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(1, 0.6);
+    ctx.beginPath();
+    ctx.arc(0, 0, sep, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // NEBULA — a soft glowing cloud (drawn from layered blurred blobs)
+  function drawNebula(star, sx, sy, R, r, g, b) {
+    const rnd = seededRand(star.nebulaSeed);
+    ctx.save();
+    for (let i = 0; i < 6; i++) {
+      const ox = (rnd() - 0.5) * R * 2.4;
+      const oy = (rnd() - 0.5) * R * 1.8;
+      const rr = R * (rnd() * 1.2 + 0.8);
+      const breathe = 1 + Math.sin(time * 0.5 + i) * 0.08;
+      const cloud = ctx.createRadialGradient(sx+ox, sy+oy, 0, sx+ox, sy+oy, rr*breathe);
+      cloud.addColorStop(0, `rgba(${r},${g},${b},0.16)`);
+      cloud.addColorStop(0.5, `rgba(${r},${g},${b},0.07)`);
+      cloud.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = cloud;
+      ctx.beginPath();
+      ctx.arc(sx+ox, sy+oy, rr*breathe, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // a small bright core star inside
+    drawStarBody(sx, sy, R * 0.45, 255, 255, 255);
+    ctx.restore();
+  }
+
+  // COMET — a bright head with a trailing tail
+  function drawComet(star, sx, sy, R, r, g, b) {
+    const ang = star.cometAngle;
+    const tailLen = R * 6;
+    const tx = sx - Math.cos(ang) * tailLen;
+    const ty = sy - Math.sin(ang) * tailLen;
+    const grad = ctx.createLinearGradient(sx, sy, tx, ty);
+    grad.addColorStop(0, `rgba(${r},${g},${b},0.65)`);
+    grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = R * 1.1;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(tx, ty);
+    ctx.stroke();
+    // bright head
+    drawStarBody(sx, sy, R * 0.9, 255, 255, 255);
+  }
+
+  // SUPERNOVA — a pulsing, intensely bright core with radiating spikes
+  function drawSupernova(star, sx, sy, R, r, g, b) {
+    const beat = 0.7 + Math.sin(time * 2.2 + star.pulseOffset) * 0.3;
+    drawGlow(sx, sy, R * 6 * beat, r, g, b, true);
+    // radiating spikes
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(time * 0.1);
+    ctx.strokeStyle = `rgba(255,255,255,${0.3 * beat})`;
+    ctx.lineWidth = 1.2;
+    for (let k = 0; k < 12; k++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath();
+      ctx.moveTo(0, R * 1.3);
+      ctx.lineTo(0, R * (3.5 + beat * 1.5));
+      ctx.stroke();
+    }
+    ctx.restore();
+    drawStarBody(sx, sy, R * 1.15 * beat, r, g, b, 1);
+  }
+
+  // The "discovered" ring left around any object once its memory is seen
+  function drawSeenRing(sx, sy, R, r, g, b) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(${r},${g},${b},0.5)`;
+    ctx.lineWidth = 1.2;
+    ctx.shadowBlur = 6;
+    ctx.shadowColor = `rgba(${r},${g},${b},0.6)`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R * 2.4, 0, Math.PI * 2);
+    ctx.stroke();
+    // a tiny check tick mark at upper-right of the ring
+    const tx = sx + R * 2.4 * 0.7, ty = sy - R * 2.4 * 0.7;
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = `rgba(255,255,255,0.85)`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(tx - 2.5, ty);
+    ctx.lineTo(tx - 0.5, ty + 2.2);
+    ctx.lineTo(tx + 3, ty - 2.5);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // ═══════════════════════════════════════════════════════
+  //  AMBIENT DISCOVERABLES — procedural sprites (no image files)
+  //  Each draws at screen (sx,sy) with scale s (already × cam.zoom).
+  // ═══════════════════════════════════════════════════════
+
+  function dShadow(on, col, blur) {
+    ctx.shadowBlur = on ? (blur || 8) : 0;
+    ctx.shadowColor = on ? col : 'transparent';
+  }
+
+  // SATELLITE — body + two solar panels + blinking light
+  function drawSatellite(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(Math.sin(time * 0.2) * 0.15);
+    // panels
+    ctx.fillStyle = 'rgba(110,140,200,0.85)';
+    ctx.fillRect(-22*s, -4*s, 14*s, 8*s);
+    ctx.fillRect(8*s, -4*s, 14*s, 8*s);
+    ctx.strokeStyle = 'rgba(180,200,255,0.5)'; ctx.lineWidth = 0.6;
+    ctx.strokeRect(-22*s,-4*s,14*s,8*s); ctx.strokeRect(8*s,-4*s,14*s,8*s);
+    // body
+    ctx.fillStyle = 'rgba(220,220,235,0.95)';
+    ctx.fillRect(-7*s, -6*s, 14*s, 12*s);
+    // dish
+    ctx.fillStyle = 'rgba(200,205,220,0.9)';
+    ctx.beginPath(); ctx.arc(0, -9*s, 4*s, 0, Math.PI*2); ctx.fill();
+    // blinking light
+    const blink = (Math.sin(time*3) > 0.5);
+    if (blink) { dShadow(true,'rgba(255,80,80,0.9)',6); ctx.fillStyle='rgba(255,90,90,1)'; }
+    else ctx.fillStyle='rgba(120,40,40,0.6)';
+    ctx.beginPath(); ctx.arc(0, 7*s, 1.6*s, 0, Math.PI*2); ctx.fill();
+    dShadow(false);
+    ctx.restore();
+  }
+
+  // ASTEROIDS — a small cluster of irregular rocks
+  function drawAsteroids(sx, sy, s, seed) {
+    const rnd = seededRand(seed);
+    ctx.save();
+    ctx.translate(sx, sy);
+    for (let i=0;i<5;i++){
+      const ox=(rnd()-0.5)*36*s, oy=(rnd()-0.5)*26*s, rr=(rnd()*5+3)*s;
+      ctx.save(); ctx.translate(ox,oy); ctx.rotate(time*0.1*(i%2?1:-1)+rnd()*6);
+      ctx.fillStyle = `rgba(${130+rnd()*30|0},${110+rnd()*25|0},${100+rnd()*20|0},0.95)`;
+      ctx.beginPath();
+      for(let a=0;a<7;a++){ const ang=a/7*Math.PI*2; const rad=rr*(0.7+rnd()*0.5); ctx.lineTo(Math.cos(ang)*rad,Math.sin(ang)*rad); }
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle='rgba(0,0,0,0.2)';
+      ctx.beginPath(); ctx.arc(rr*0.3,rr*0.2,rr*0.25,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // SPACE STATION — modular ring station, slowly rotating
+  function drawStation(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.scale(1, 0.5);
+    ctx.rotate(time * 0.12);
+    ctx.strokeStyle='rgba(190,200,220,0.85)'; ctx.lineWidth=3*s;
+    ctx.beginPath(); ctx.arc(0,0,18*s,0,Math.PI*2); ctx.stroke();
+    // hub
+    ctx.setTransform(1,0,0,1,0,0); ctx.translate(sx,sy);
+    ctx.fillStyle='rgba(220,225,240,0.95)';
+    ctx.beginPath(); ctx.arc(0,0,5*s,0,Math.PI*2); ctx.fill();
+    // spokes
+    ctx.strokeStyle='rgba(190,200,220,0.7)'; ctx.lineWidth=1.4*s;
+    for(let a=0;a<4;a++){ ctx.save(); ctx.rotate(a*Math.PI/2+time*0.12); ctx.scale(1,0.5);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(18*s,0); ctx.stroke(); ctx.restore(); }
+    // tiny window lights
+    dShadow(true,'rgba(255,220,140,0.7)',4);
+    ctx.fillStyle='rgba(255,225,150,0.9)';
+    for(let a=0;a<6;a++){ const ang=a/6*Math.PI*2+time*0.12; ctx.beginPath(); ctx.arc(Math.cos(ang)*18*s, Math.sin(ang)*9*s, 1*s, 0, Math.PI*2); ctx.fill(); }
+    dShadow(false);
+    ctx.restore();
+  }
+
+  // FLOATING ISLAND — a little chunk of land with a tree, drifting
+  function drawIsland(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(time*0.5)*3*s);
+    // rock underside
+    ctx.fillStyle='rgba(90,70,80,0.95)';
+    ctx.beginPath();
+    ctx.moveTo(-16*s,0); ctx.lineTo(16*s,0); ctx.lineTo(8*s,10*s); ctx.lineTo(2*s,16*s); ctx.lineTo(-4*s,10*s); ctx.closePath(); ctx.fill();
+    // grass top
+    ctx.fillStyle='rgba(90,150,110,0.95)';
+    ctx.beginPath(); ctx.ellipse(0,0,16*s,5*s,0,0,Math.PI*2); ctx.fill();
+    // tree
+    ctx.strokeStyle='rgba(110,80,60,1)'; ctx.lineWidth=2*s;
+    ctx.beginPath(); ctx.moveTo(0,-2*s); ctx.lineTo(0,-10*s); ctx.stroke();
+    ctx.fillStyle='rgba(110,170,120,0.95)';
+    ctx.beginPath(); ctx.arc(0,-13*s,6*s,0,Math.PI*2); ctx.fill();
+    // tiny floating rocks beneath
+    ctx.fillStyle='rgba(90,70,80,0.7)';
+    ctx.beginPath(); ctx.arc(-6*s,20*s,2*s,0,Math.PI*2); ctx.arc(7*s,22*s,1.5*s,0,Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+
+  // SPACE CAT — a cat face in a round helmet, blinks
+  function drawSpaceCat(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(time*0.6)*3*s);
+    // helmet glow
+    dShadow(true,'rgba(150,210,255,0.5)',8);
+    ctx.fillStyle='rgba(180,225,255,0.18)';
+    ctx.beginPath(); ctx.arc(0,0,13*s,0,Math.PI*2); ctx.fill();
+    dShadow(false);
+    ctx.strokeStyle='rgba(190,230,255,0.8)'; ctx.lineWidth=1.4*s;
+    ctx.beginPath(); ctx.arc(0,0,13*s,0,Math.PI*2); ctx.stroke();
+    // body suit
+    ctx.fillStyle='rgba(230,230,240,0.95)';
+    ctx.beginPath(); ctx.ellipse(0,15*s,8*s,7*s,0,0,Math.PI*2); ctx.fill();
+    // cat head
+    ctx.fillStyle='rgba(255,170,90,0.98)';
+    ctx.beginPath(); ctx.arc(0,0,8*s,0,Math.PI*2); ctx.fill();
+    // ears
+    ctx.beginPath(); ctx.moveTo(-7*s,-4*s); ctx.lineTo(-9*s,-10*s); ctx.lineTo(-3*s,-6*s); ctx.closePath();
+    ctx.moveTo(7*s,-4*s); ctx.lineTo(9*s,-10*s); ctx.lineTo(3*s,-6*s); ctx.closePath(); ctx.fill();
+    // eyes (blink occasionally)
+    const open = (Math.sin(time*1.3)>-0.85);
+    ctx.fillStyle='rgba(40,40,60,1)';
+    if(open){ ctx.beginPath(); ctx.arc(-3*s,-1*s,1.4*s,0,Math.PI*2); ctx.arc(3*s,-1*s,1.4*s,0,Math.PI*2); ctx.fill(); }
+    else { ctx.strokeStyle='rgba(40,40,60,1)'; ctx.lineWidth=1*s; ctx.beginPath(); ctx.moveTo(-4.5*s,-1*s); ctx.lineTo(-1.5*s,-1*s); ctx.moveTo(1.5*s,-1*s); ctx.lineTo(4.5*s,-1*s); ctx.stroke(); }
+    // nose + whiskers
+    ctx.fillStyle='rgba(230,120,140,1)'; ctx.beginPath(); ctx.arc(0,2*s,1*s,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.6)'; ctx.lineWidth=0.6*s;
+    ctx.beginPath(); ctx.moveTo(2*s,2*s); ctx.lineTo(8*s,1*s); ctx.moveTo(2*s,3*s); ctx.lineTo(8*s,4*s);
+    ctx.moveTo(-2*s,2*s); ctx.lineTo(-8*s,1*s); ctx.moveTo(-2*s,3*s); ctx.lineTo(-8*s,4*s); ctx.stroke();
+    ctx.restore();
+  }
+
+  // UFO CARRYING FLOWERS — saucer with a tractor beam holding a bouquet
+  function drawUFOFlowers(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(time*0.7)*3*s);
+    // beam
+    ctx.fillStyle='rgba(150,255,210,0.10)';
+    ctx.beginPath(); ctx.moveTo(-6*s,4*s); ctx.lineTo(6*s,4*s); ctx.lineTo(11*s,20*s); ctx.lineTo(-11*s,20*s); ctx.closePath(); ctx.fill();
+    // dome
+    ctx.fillStyle='rgba(170,230,255,0.7)';
+    ctx.beginPath(); ctx.arc(0,-2*s,6*s,Math.PI,0); ctx.fill();
+    // saucer
+    ctx.fillStyle='rgba(150,160,185,0.98)';
+    ctx.beginPath(); ctx.ellipse(0,2*s,14*s,5*s,0,0,Math.PI*2); ctx.fill();
+    // lights
+    dShadow(true,'rgba(120,255,200,0.8)',5);
+    for(let i=-2;i<=2;i++){ ctx.fillStyle=(Math.sin(time*4+i)>0)?'rgba(140,255,210,1)':'rgba(80,160,130,0.6)'; ctx.beginPath(); ctx.arc(i*5*s,3.5*s,1.2*s,0,Math.PI*2); ctx.fill(); }
+    dShadow(false);
+    // bouquet in the beam
+    ctx.strokeStyle='rgba(120,180,110,0.95)'; ctx.lineWidth=1*s;
+    ctx.beginPath(); ctx.moveTo(0,20*s); ctx.lineTo(-3*s,14*s); ctx.moveTo(0,20*s); ctx.lineTo(0,13*s); ctx.moveTo(0,20*s); ctx.lineTo(3*s,14*s); ctx.stroke();
+    const fc=['rgba(255,140,170,1)','rgba(255,200,120,1)','rgba(200,160,255,1)'];
+    [[-3,14],[0,13],[3,14]].forEach((p,i)=>{ ctx.fillStyle=fc[i]; ctx.beginPath(); ctx.arc(p[0]*s,p[1]*s,2.2*s,0,Math.PI*2); ctx.fill(); });
+    ctx.restore();
+  }
+
+  // LOVE SHIP — tiny rocket trailing an "I LOVE YOU" banner
+  function drawLoveShip(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(0.15 + Math.sin(time*0.5)*0.05);
+    // banner
+    ctx.fillStyle='rgba(255,255,255,0.95)';
+    ctx.beginPath(); ctx.moveTo(-6*s,0); ctx.lineTo(-46*s,-6*s); ctx.lineTo(-46*s,8*s); ctx.lineTo(-6*s,4*s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(210,70,110,1)';
+    ctx.font=`bold ${6*s}px ${cfg.theme.fontBody||'sans-serif'}`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('I ♥ YOU', -26*s, 1*s);
+    // rocket body
+    ctx.fillStyle='rgba(235,235,245,1)';
+    ctx.beginPath(); ctx.moveTo(10*s,0); ctx.lineTo(-2*s,-5*s); ctx.lineTo(-2*s,5*s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(220,90,110,1)';
+    ctx.beginPath(); ctx.moveTo(-2*s,-5*s); ctx.lineTo(-6*s,-7*s); ctx.lineTo(-2*s,-1*s); ctx.closePath();
+    ctx.moveTo(-2*s,5*s); ctx.lineTo(-6*s,7*s); ctx.lineTo(-2*s,1*s); ctx.closePath(); ctx.fill();
+    // flame
+    dShadow(true,'rgba(255,180,80,0.8)',6);
+    ctx.fillStyle=`rgba(255,${160+Math.sin(time*10)*40|0},80,0.95)`;
+    ctx.beginPath(); ctx.moveTo(-2*s,-2.5*s); ctx.lineTo(-8*s-Math.random()*3*s,0); ctx.lineTo(-2*s,2.5*s); ctx.closePath(); ctx.fill();
+    dShadow(false);
+    ctx.restore();
+  }
+
+  // SLEEPING ASTRONAUT — curled, with Zzz
+  function drawAstronaut(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(time*0.4)*3*s);
+    ctx.rotate(Math.sin(time*0.3)*0.1);
+    // backpack
+    ctx.fillStyle='rgba(200,205,220,0.9)'; ctx.fillRect(-3*s,-2*s,7*s,12*s);
+    // body
+    ctx.fillStyle='rgba(240,240,248,0.98)';
+    ctx.beginPath(); ctx.ellipse(0,4*s,8*s,9*s,0,0,Math.PI*2); ctx.fill();
+    // helmet
+    ctx.beginPath(); ctx.arc(0,-6*s,7*s,0,Math.PI*2); ctx.fill();
+    // visor
+    ctx.fillStyle='rgba(60,90,130,0.95)';
+    ctx.beginPath(); ctx.arc(0,-6*s,5*s,0,Math.PI*2); ctx.fill();
+    // visor shine
+    ctx.fillStyle='rgba(180,210,255,0.5)';
+    ctx.beginPath(); ctx.arc(-2*s,-8*s,1.6*s,0,Math.PI*2); ctx.fill();
+    // little limbs tucked
+    ctx.strokeStyle='rgba(230,230,240,0.95)'; ctx.lineWidth=3*s; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(-6*s,6*s); ctx.lineTo(-9*s,10*s); ctx.moveTo(6*s,6*s); ctx.lineTo(9*s,10*s); ctx.stroke();
+    // Zzz
+    ctx.fillStyle='rgba(200,220,255,0.8)'; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.font=`italic ${5*s}px ${cfg.theme.fontDisplay||'Georgia'}`;
+    const zf=(Math.sin(time*1.5)*0.5+0.5);
+    ctx.globalAlpha=0.5+zf*0.5;
+    ctx.fillText('z', 9*s, -10*s); ctx.fillText('z', 12*s, -14*s); ctx.fillText('z', 15*s, -18*s);
+    ctx.globalAlpha=1;
+    ctx.restore();
+  }
+
+  // RUBBER DUCK in a space helmet
+  function drawDuck(sx, sy, s) {
+    ctx.save();
+    ctx.translate(sx, sy + Math.sin(time*0.7)*3*s);
+    // helmet glow
+    dShadow(true,'rgba(150,210,255,0.45)',7);
+    ctx.fillStyle='rgba(180,225,255,0.16)';
+    ctx.beginPath(); ctx.arc(0,-2*s,11*s,0,Math.PI*2); ctx.fill();
+    dShadow(false);
+    // body
+    ctx.fillStyle='rgba(255,210,70,1)';
+    ctx.beginPath(); ctx.ellipse(0,3*s,8*s,6*s,0,0,Math.PI*2); ctx.fill();
+    // head
+    ctx.beginPath(); ctx.arc(-4*s,-4*s,5*s,0,Math.PI*2); ctx.fill();
+    // beak
+    ctx.fillStyle='rgba(255,150,40,1)';
+    ctx.beginPath(); ctx.moveTo(-9*s,-4*s); ctx.lineTo(-14*s,-3*s); ctx.lineTo(-9*s,-1*s); ctx.closePath(); ctx.fill();
+    // eye
+    ctx.fillStyle='rgba(30,30,40,1)'; ctx.beginPath(); ctx.arc(-5*s,-5*s,1.2*s,0,Math.PI*2); ctx.fill();
+    // helmet ring
+    ctx.strokeStyle='rgba(190,230,255,0.8)'; ctx.lineWidth=1.2*s;
+    ctx.beginPath(); ctx.arc(0,-2*s,11*s,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // MUSIC NOTES — a few drifting glowing notes
+  function drawMusicNotes(sx, sy, s, seed) {
+    const rnd = seededRand(seed);
+    ctx.save();
+    const notes=['♪','♫','♩'];
+    for(let i=0;i<3;i++){
+      const ox=(rnd()-0.5)*30*s;
+      const oy=(rnd()-0.5)*20*s + Math.sin(time*0.8+i)*4*s;
+      dShadow(true,'rgba(200,170,255,0.7)',6);
+      ctx.fillStyle=`rgba(${210+rnd()*40|0},${180+rnd()*40|0},255,0.9)`;
+      ctx.font=`${(9+rnd()*4)*s}px ${cfg.theme.fontDisplay||'Georgia'}`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(notes[i%3], sx+ox, sy+oy);
+    }
+    dShadow(false);
+    ctx.restore();
+  }
+
+  // Dispatcher: draw one discoverable by kind
+  function drawDiscoverable(d, sx, sy) {
+    const s = d.scale * cam.zoom * 1.2;
+    switch (d.kind) {
+      case 'satellite':    drawSatellite(sx, sy, s); break;
+      case 'asteroids':    drawAsteroids(sx, sy, s, d.seed); break;
+      case 'station':      drawStation(sx, sy, s); break;
+      case 'island':       drawIsland(sx, sy, s); break;
+      case 'spacecat':     drawSpaceCat(sx, sy, s); break;
+      case 'ufo_flowers':  drawUFOFlowers(sx, sy, s); break;
+      case 'loveship':     drawLoveShip(sx, sy, s); break;
+      case 'astronaut':    drawAstronaut(sx, sy, s); break;
+      case 'duck':         drawDuck(sx, sy, s); break;
+      case 'musicnotes':   drawMusicNotes(sx, sy, s, d.seed); break;
+      default:             drawSatellite(sx, sy, s);
+    }
+    // A subtle "tap me" sparkle ring on undiscovered surprises
+    if (d.reaction && !d.found) {
+      const tw = 0.4 + Math.sin(time*2 + d.phase)*0.3;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255,240,200,${0.25*tw})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 26*s, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ── Draw ───────────────────────────────────────────────────────────────
+  function draw() {
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Void background
+    ctx.fillStyle = cfg.theme.void || '#060612';
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Nebula clouds (drawn in world space, with breathing animation)
+    for (const n of nebulae) {
+      const { sx, sy } = worldToScreen(n.wx, n.wy);
+      // Breathing: opacity pulse (±15%) + scale wobble (±3%) at offset frequencies
+      const opacityMod = Math.sin(time * n.pulseSpeed + n.pulseOffset) * 0.15;
+      const scaleMod   = Math.sin(time * n.pulseSpeed * 0.7 + n.pulseOffset) * 0.03;
+      const liveOpacity = n.opacity * (1 + opacityMod);
+      const scaleX = n.rx * cam.zoom * (1 + scaleMod);
+      const scaleY = n.ry * cam.zoom * (1 + scaleMod);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(n.rotation);
+      ctx.scale(scaleX, scaleY);
+      const grad = ctx.createRadialGradient(0,0,0,0,0,1);
+      grad.addColorStop(0,   `rgba(${n.r},${n.g},${n.b},${liveOpacity})`);
+      grad.addColorStop(0.5, `rgba(${n.r},${n.g},${n.b},${liveOpacity * 0.4})`);
+      grad.addColorStop(1,   `rgba(${n.r},${n.g},${n.b},0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0,0,1,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. Background stars — parallax layers that TILE to fill the screen.
+    // Tile size includes a margin so wrapped stars are never visibly culled.
+    const tileW = W + 240;
+    const tileH = H + 240;
+    for (const bs of bgStars) {
+      // Camera-driven parallax offset (slower layers drift less)
+      const offX = cam.x * bs.speed * cam.zoom;
+      const offY = cam.y * bs.speed * cam.zoom;
+      // Wrap the star's tile position by the parallax offset, modulo tile size
+      let sx = (bs.nx * tileW - offX) % tileW;
+      if (sx < 0) sx += tileW;
+      sx -= 120;
+      let sy = (bs.ny * tileH - offY) % tileH;
+      if (sy < 0) sy += tileH;
+      sy -= 120;
+
+      const twinkle = Math.sin(time * bs.twinkleSpeed + bs.twinkleOffset) * 0.3 + 0.7;
+      // Foreground stars gently pulse in size too, so they feel alive & close
+      const rNow = bs.r * (bs.glow >= 5 ? (0.85 + twinkle * 0.25) : 1);
+
+      if (bs.glow > 0) {
+        ctx.save();
+        ctx.shadowBlur = bs.glow;
+        ctx.shadowColor = 'rgba(232,232,255,0.85)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, rNow, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(236,236,255,${bs.opacity * twinkle})`;
+        ctx.fill();
+
+        // The closest, biggest stars get a faint 4-point sparkle cross
+        if (bs.glow >= 5 && rNow > 2.6) {
+          ctx.strokeStyle = `rgba(255,255,255,${0.22 * twinkle})`;
+          ctx.lineWidth = 0.8;
+          const sp = rNow * 3.2;
+          ctx.beginPath();
+          ctx.moveTo(sx - sp, sy); ctx.lineTo(sx + sp, sy);
+          ctx.moveTo(sx, sy - sp); ctx.lineTo(sx, sy + sp);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(sx, sy, rNow, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(232,232,255,${bs.opacity * twinkle})`;
+        ctx.fill();
+      }
+    }
+
+    // 4. Constellation lines — glowing rays between memory objects
+    ctx.save();
+    ctx.lineCap = 'round';
+    const lineCol = cfg.theme.connectionRGB || { r: 200, g: 170, b: 255 };
+    for (let i = 0; i < stars.length - 1; i++) {
+      const a = stars[i];
+      const b = stars[i + 1];
+      // Never connect to/from the hidden star — it stands alone at the center
+      if (a.isHidden || b.isHidden) continue;
+      const { sx: ax, sy: ay } = worldToScreen(a.wx, a.wy);
+      const { sx: bx, sy: by } = worldToScreen(b.wx, b.wy);
+      // Animate each line growing from its start point to its end point
+      const prog = lineProgress[i] !== undefined ? lineProgress[i] : 1;
+      if (prog <= 0) continue;
+      const ex = ax + (bx - ax) * prog;
+      const ey = ay + (by - ay) * prog;
+
+      // Soft breathing on the whole ray
+      const breathe = 0.7 + Math.sin(time * 0.8 + i * 0.5) * 0.3;
+
+      // Layer 1 — wide soft glow (the "ray" halo)
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = `rgba(${lineCol.r},${lineCol.g},${lineCol.b},0.6)`;
+      ctx.strokeStyle = `rgba(${lineCol.r},${lineCol.g},${lineCol.b},${0.12 * breathe})`;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Layer 2 — bright thin core
+      ctx.shadowBlur = 6;
+      ctx.shadowColor = `rgba(255,255,255,0.5)`;
+      ctx.strokeStyle = `rgba(${Math.min(255,lineCol.r+40)},${Math.min(255,lineCol.g+50)},255,${0.55 * breathe})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Layer 3 — a small light pulse travelling along the ray
+      const len = Math.hypot(ex - ax, ey - ay);
+      if (len > 4) {
+        const t2 = (time * 0.35 + i * 0.2) % 1;
+        const px = ax + (ex - ax) * t2;
+        const py = ay + (ey - ay) * t2;
+        ctx.shadowBlur = 10;
+        ctx.shadowColor = `rgba(255,255,255,0.9)`;
+        ctx.fillStyle = `rgba(255,255,255,${0.8 * breathe})`;
+        ctx.beginPath();
+        ctx.arc(px, py, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.shadowBlur = 0;
+    ctx.restore();
+
+    // 5. Particles
+    const pc = cfg.theme.particleColor || '#C8C8FF';
+    for (const p of particles) {
+      const { sx, sy } = worldToScreen(p.wx, p.wy);
+      if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) continue;
+      ctx.beginPath();
+      ctx.arc(sx, sy, p.r, 0, Math.PI * 2);
+      // Burst particles glow in the hidden star's color
+      if (p.burst && p.rgb) {
+        ctx.fillStyle = `rgb(${p.rgb.r},${p.rgb.g},${p.rgb.b})`;
+        ctx.shadowBlur = 6;
+        ctx.shadowColor = `rgba(${p.rgb.r},${p.rgb.g},${p.rgb.b},0.8)`;
+      } else {
+        ctx.fillStyle = pc;
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = p.opacity * p.life;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    }
+
+    // 5b. Ambient discoverables (decorative + cute surprises), behind memories.
+    // Hidden during the Act 1 creation sequence so they don't distract.
+    if (!creationActive) {
+      for (const d of discoverables) {
+        const p = discPos(d);
+        const { sx, sy } = worldToScreen(p.wx, p.wy);
+        const margin = 80;
+        if (sx < -margin || sx > W + margin || sy < -margin || sy > H + margin) continue;
+        drawDiscoverable(d, sx, sy);
+      }
+    }
+
+    // 6. Memory stars
+    for (const star of stars) {
+      // During Act 1 birth, the star travels from galaxy center to its place.
+      let baseWx = star.wx, baseWy = star.wy;
+      if (!star.isHidden && star.birthProgress < 1) {
+        const e = easeOutCubic(star.birthProgress);
+        baseWx = lerp(WORLD_W / 2, star.wx, e);
+        baseWy = lerp(WORLD_H / 2, star.wy, e);
+      }
+      const { sx, sy } = worldToScreen(baseWx, baseWy);
+      if (sx < -60 || sx > W + 60 || sy < -60 || sy > H + 60) continue;
+
+      // Fade the star in as it's born; hidden star unaffected
+      const birthAlpha = star.isHidden ? 1 : Math.min(1, star.birthProgress * 1.4 + 0.05);
+
+      // A light trail behind a star still travelling outward
+      if (!star.isHidden && star.birthProgress > 0.02 && star.birthProgress < 0.98) {
+        const cen = worldToScreen(WORLD_W / 2, WORLD_H / 2);
+        const grad = ctx.createLinearGradient(cen.sx, cen.sy, sx, sy);
+        grad.addColorStop(0, `rgba(${star.rgb.r},${star.rgb.g},${star.rgb.b},0)`);
+        grad.addColorStop(1, `rgba(${star.rgb.r},${star.rgb.g},${star.rgb.b},${0.25 * (1 - star.birthProgress)})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cen.sx, cen.sy);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+      }
+
+      const pulse = Math.sin(time * star.pulseSpeed + star.pulseOffset) * 0.18 + 0.82;
+      const isHovered = hoveredStar === star;
+      const scaledR = star.radius * cam.zoom * (isHovered ? 1.3 : 1.0) * pulse;
+      const { r, g, b } = star.rgb;
+
+      ctx.save();
+      ctx.globalAlpha = birthAlpha;
+
+      // Outer glow (shared by most types)
+      const glowR = star.glowRadius * cam.zoom * (isHovered ? 1.4 : 1.0);
+      const type = star.isHidden ? 'star' : (star.type || 'star');
+
+      if (star.isHidden || type === 'star') {
+        // Classic glowing star (default + hidden star core)
+        drawGlow(sx, sy, glowR, r, g, b, isHovered);
+        drawStarBody(sx, sy, scaledR, r, g, b, isHovered ? 1 : 0.95);
+      } else if (type === 'planet') {
+        drawGlow(sx, sy, glowR * 0.7, r, g, b, isHovered);
+        drawPlanet(star, sx, sy, scaledR * 1.4, r, g, b);
+      } else if (type === 'ringed') {
+        drawGlow(sx, sy, glowR * 0.7, r, g, b, isHovered);
+        drawRinged(star, sx, sy, scaledR * 1.3, r, g, b);
+      } else if (type === 'binary') {
+        drawGlow(sx, sy, glowR, r, g, b, isHovered);
+        drawBinary(star, sx, sy, scaledR, r, g, b);
+      } else if (type === 'nebula') {
+        drawNebula(star, sx, sy, scaledR * 2.2, r, g, b);
+      } else if (type === 'comet') {
+        drawGlow(sx, sy, glowR * 0.8, r, g, b, isHovered);
+        drawComet(star, sx, sy, scaledR, r, g, b);
+      } else if (type === 'supernova') {
+        drawSupernova(star, sx, sy, scaledR, r, g, b);
+      } else {
+        drawGlow(sx, sy, glowR, r, g, b, isHovered);
+        drawStarBody(sx, sy, scaledR, r, g, b, isHovered ? 1 : 0.95);
+      }
+
+      // Discovered ring — left permanently once the memory has been seen
+      if (!star.isHidden && seenMemories.has(star.memoryIndex) && star.birthProgress >= 1) {
+        drawSeenRing(sx, sy, scaledR, r, g, b);
+      }
+
+      // Rotating corona rays — special treatment for the hidden star
+      if (star.isHidden) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(time * 0.15);
+        const rayLen = scaledR * 3.2;
+        ctx.strokeStyle = `rgba(255,240,190,${0.35 + Math.sin(time * 2) * 0.12})`;
+        ctx.lineWidth = 1;
+        for (let k = 0; k < 8; k++) {
+          ctx.rotate(Math.PI / 4);
+          ctx.beginPath();
+          ctx.moveTo(0, scaledR * 1.2);
+          ctx.lineTo(0, rayLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4-point spike cross — only for classic stars (not planets/nebulae/etc.)
+      if ((star.isHidden || type === 'star') && (star.radius >= STAR_SIZES.large || isHovered)) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(255,255,255,${isHovered ? 0.6 : 0.25})`;
+        ctx.lineWidth = isHovered ? 1.5 : 0.8;
+        const spikeLen = scaledR * (isHovered ? 2.8 : 2.0);
+        ctx.beginPath();
+        ctx.moveTo(sx - spikeLen, sy); ctx.lineTo(sx + spikeLen, sy);
+        ctx.moveTo(sx, sy - spikeLen); ctx.lineTo(sx, sy + spikeLen);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Star label — hidden star shows its symbol, others show their number.
+      // Suppress labels until the star has nearly finished being born.
+      if (star.isHidden || star.birthProgress > 0.9) {
+        ctx.save();
+        if (star.isHidden) {
+          ctx.font = `italic ${Math.max(12, 15 * cam.zoom)}px ${cfg.theme.fontDisplay || 'Georgia, serif'}`;
+          ctx.fillStyle = `rgba(245,230,168,${0.6 + Math.sin(time*2)*0.25})`;
+          ctx.textAlign = 'center';
+          ctx.fillText(star.label || '?', sx, sy + scaledR + 18 * cam.zoom);
+        } else {
+          const label = (star.index + 1).toString().padStart(2, '0');
+          ctx.font = `${Math.max(8, 10 * cam.zoom)}px ${cfg.theme.fontBody || 'system-ui'}`;
+          ctx.fillStyle = `rgba(232,232,255,${isHovered ? 0.9 : 0.35})`;
+          ctx.textAlign = 'center';
+          ctx.fillText(label, sx, sy + scaledR + 14 * cam.zoom);
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();   // close the per-star birthAlpha save
+    }
+
+    // 7. The mystery signal (Act 3) — drawn on top of the stars
+    drawSignal(W, H);
+
+    time += 0.016;
+  }
+
+  // ── Draw the mystery signal ──────────────────────────────────────────────
+  function drawSignal(W, H) {
+    const my = cfg.mystery;
+    if (!my || my.enabled === false || signalStage < 0) return;
+    // Don't show during the Act 1 creation sequence
+    if (creationActive) return;
+    // Once the hidden star has been revealed, the mystery is solved — hide it
+    if (hiddenRevealed) return;
+
+    const col = my.signalColor || '#5FE3D0';
+    const rgb = hexToRgb(col);
+    signalPingT += 0.016;
+
+    // Brightness/speed scale up as the signal decodes
+    const intensity = 0.4 + (signalStage / Math.max(1, (my.stageUnlocks||[]).length)) * 0.6;
+    const pingSpeed = 1.0 + signalStage * 0.5;
+
+    // Where is the signal? Before resolving: the far-corner beacon.
+    // After resolving: it points at (and marks) the empty spot to find.
+    const wx = signalResolved ? signalResolvedWX : signalWX;
+    const wy = signalResolved ? signalResolvedWY : signalWY;
+    const { sx, sy } = worldToScreen(wx, wy);
+
+    ctx.save();
+
+    // Expanding radar rings
+    const ringCount = 3;
+    for (let i = 0; i < ringCount; i++) {
+      const phase = (signalPingT * pingSpeed + i / ringCount) % 1;
+      const rr = phase * 46 * cam.zoom + 6;
+      ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${(1 - phase) * 0.5 * intensity})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Core glow
+    const coreR = (signalResolved ? 7 : 4) * cam.zoom + 2;
+    const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, coreR * 4);
+    glow.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},${0.9 * intensity})`);
+    glow.addColorStop(0.4, `rgba(${rgb.r},${rgb.g},${rgb.b},${0.3 * intensity})`);
+    glow.addColorStop(1, `rgba(${rgb.r},${rgb.g},${rgb.b},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, coreR * 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bright core dot
+    const beat = 0.7 + Math.sin(signalPingT * pingSpeed * 3) * 0.3;
+    ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${intensity})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, coreR * beat, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = `rgba(255,255,255,${0.9 * intensity})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, coreR * 0.4 * beat, 0, Math.PI * 2);
+    ctx.fill();
+
+    // When resolved, draw the resolve mark + a faint target reticle
+    if (signalResolved) {
+      ctx.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.6 * beat})`;
+      ctx.lineWidth = 1.2;
+      const ret = coreR * 5;
+      ctx.beginPath();
+      ctx.arc(sx, sy, ret, 0, Math.PI * 2);
+      ctx.stroke();
+      // little crosshair ticks
+      for (let a = 0; a < 4; a++) {
+        const ang = a * Math.PI / 2;
+        ctx.beginPath();
+        ctx.moveTo(sx + Math.cos(ang) * ret * 0.8, sy + Math.sin(ang) * ret * 0.8);
+        ctx.lineTo(sx + Math.cos(ang) * ret * 1.2, sy + Math.sin(ang) * ret * 1.2);
+        ctx.stroke();
+      }
+      ctx.font = `italic ${Math.max(11, 13 * cam.zoom)}px ${cfg.theme.fontDisplay || 'Georgia, serif'}`;
+      ctx.fillStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${0.85 * beat})`;
+      ctx.textAlign = 'center';
+      ctx.fillText(my.resolveLabel || '↯', sx, sy - ret - 8);
+    }
+
+    ctx.restore();
+  }
+
+  // ── Animation loop ──────────────────────────────────────────────────────
+  function tick() {
+    updateParticles();
+
+    const cin = cfg.cinematic || {};
+
+    // ── Flythrough ────────────────────────────────────────────────────────
+    if (flythroughActive) {
+      const elapsed  = performance.now() - flythroughStart;
+      const duration = cin.flythroughMs || 3200;
+      const raw      = Math.min(elapsed / duration, 1);
+      // easeOutExpo for that satisfying "rushing toward you" deceleration
+      const t = raw === 1 ? 1 : 1 - Math.pow(2, -10 * raw);
+
+      targetCam.zoom = flythroughFrom + (flythroughTo - flythroughFrom) * t;
+
+      if (raw >= 1) {
+        flythroughActive = false;
+        targetCam.zoom   = flythroughTo;
+
+        // Start drift after flythrough
+        if (cin.drift !== false) {
+          driftActive = true;
+          // Seeded angle so same config always drifts the same direction
+          const driftSeed  = cin.driftSeed || 7;
+          const angle      = (driftSeed * 137.508) % (Math.PI * 2); // golden angle spread
+          const speed      = (cin.driftSpeed || 0.55) / 60;         // per-frame at 60fps
+          driftVx = Math.cos(angle) * speed;
+          driftVy = Math.sin(angle) * speed;
+        }
+
+        const narr = cfg.narrative || {};
+        if (narr.enabled !== false && !creationDone) {
+          // Begin the Act 1 creation sequence: stars are born from the center.
+          // Drift is paused while the universe forms.
+          driftActive    = false;
+          creationActive = true;
+          creationStart  = performance.now();
+          if (typeof startNarration === 'function') startNarration();
+        } else {
+          // No narrative — reveal lines + title immediately (legacy behaviour)
+          finishCreation();
+        }
+      }
+    }
+
+    // ── Act 1 creation sequence ───────────────────────────────────────────
+    if (creationActive) {
+      const nowC = performance.now();
+      const elapsed = nowC - creationStart;
+      let allArrived = true;
+      for (const star of stars) {
+        if (star.isHidden) continue;
+        const local = (elapsed - star.birthDelay) / 1400;   // each star travels over 1.4s
+        const clamped = Math.max(0, Math.min(1, local));
+        // Fire a birth note exactly once, as the star launches
+        if (!star.born && elapsed >= star.birthDelay) {
+          star.born = true;
+          if (Audio.playBirthNote) Audio.playBirthNote(star.index);
+        }
+        star.birthProgress = clamped;
+        if (clamped < 1) allArrived = false;
+      }
+      // Safety: never let the sequence hang
+      if (allArrived || elapsed > (cfg.narrative?.skipAfterMs || 26000)) {
+        finishCreation();
+      }
+    }
+
+    // ── Constellation self-draw reveal ────────────────────────────────────
+    if (lineRevealActive) {
+      const cin2       = cfg.cinematic || {};
+      const perLine    = cin2.lineRevealDurationMs || 400;  // each line grows over this
+      const stagger    = cin2.lineRevealStaggerMs  || 200;  // delay between lines
+      const elapsed    = performance.now() - lineRevealStart;
+      let allDone      = true;
+      for (let i = 0; i < stars.length - 1; i++) {
+        const lineStart = i * stagger;
+        const local     = (elapsed - lineStart) / perLine;
+        const clamped   = Math.max(0, Math.min(1, local));
+        // easeOutCubic for a graceful arrival
+        lineProgress[i] = easeOutCubic(clamped);
+        if (clamped < 1) allDone = false;
+      }
+      if (allDone) lineRevealActive = false;
+    }
+
+    // ── Drift ─────────────────────────────────────────────────────────────
+    if (driftActive && !isDragging) {
+      targetCam.x += driftVx;
+      targetCam.y += driftVy;
+      // Gentle bounce off world boundaries — reverse the relevant axis
+      const hw  = canvas.width  / 2 / targetCam.zoom;
+      const hh  = canvas.height / 2 / targetCam.zoom;
+      const pad = 300;
+      if (targetCam.x - hw < -pad || targetCam.x + hw > WORLD_W + pad) driftVx *= -1;
+      if (targetCam.y - hh < -pad || targetCam.y + hh > WORLD_H + pad) driftVy *= -1;
+    }
+
+    // Stop drift while user is interacting; resume when they let go
+    if (isDragging && driftActive) {
+      // keep driftActive true — just don't apply it while dragging
+    }
+
+    // ── Camera tween (eased zoom-to-star travel) ──────────────────────────
+    if (camTween.active) {
+      const elapsed = performance.now() - camTween.startTime;
+      const raw     = Math.min(elapsed / camTween.duration, 1);
+      const t       = easeInOutCubic(raw);
+      cam.x    = camTween.fromX    + (camTween.toX    - camTween.fromX)    * t;
+      cam.y    = camTween.fromY    + (camTween.toY    - camTween.fromY)    * t;
+      cam.zoom = camTween.fromZoom + (camTween.toZoom - camTween.fromZoom) * t;
+      // Keep targetCam synced so we don't snap when the tween ends
+      targetCam.x = cam.x; targetCam.y = cam.y; targetCam.zoom = cam.zoom;
+      if (raw >= 1) camTween.active = false;
+      clampCamera();
+      draw();
+      animFrame = requestAnimationFrame(tick);
+      return;   // skip normal lerp while tweening
+    }
+
+    // Smooth camera lerp — frame-rate independent exponential smoothing.
+    // smoothing constant: higher = snappier, lower = floatier.
+    const now2 = performance.now();
+    let dt = (now2 - (tick._last || now2)) / 1000;  // seconds since last frame
+    tick._last = now2;
+    if (dt > 0.1) dt = 0.1;  // clamp after tab-switch / hitches
+
+    // Convert a per-second smoothing rate into a per-frame alpha.
+    // 1 - e^(-rate*dt) is the frame-rate-independent lerp factor.
+    const panRate  = flythroughActive ? 3.0 : 7.5;   // pan follows quickly but smoothly
+    const zoomRate = flythroughActive ? 3.0 : 9.0;   // zoom a touch snappier
+    const aPan  = 1 - Math.exp(-panRate  * dt);
+    const aZoom = 1 - Math.exp(-zoomRate * dt);
+
+    cam.x    = lerp(cam.x,    targetCam.x,    aPan);
+    cam.y    = lerp(cam.y,    targetCam.y,    aPan);
+    cam.zoom = lerp(cam.zoom, targetCam.zoom, aZoom);
+    clampCamera();
+
+    draw();
+    animFrame = requestAnimationFrame(tick);
+  }
+
+  // ── Hit testing ─────────────────────────────────────────────────────────
+  function hitTestStar(sx, sy) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const star of stars) {
+      const { sx: starX, sy: starY } = worldToScreen(star.wx, star.wy);
+      const dist = Math.hypot(sx - starX, sy - starY);
+      const hitR = Math.max(30, star.radius * cam.zoom * 2.5);
+      if (dist < hitR && dist < bestDist) {
+        bestDist = dist;
+        best = star;
+      }
+    }
+    return best;
+  }
+
+  // Is the screen point on the mystery signal? Returns true if so.
+  function hitTestSignal(px, py) {
+    const my = cfg.mystery;
+    if (!my || my.enabled === false || signalStage < 0) return false;
+    if (hiddenRevealed || creationActive) return false;
+    const wx = signalResolved ? signalResolvedWX : signalWX;
+    const wy = signalResolved ? signalResolvedWY : signalWY;
+    const { sx, sy } = worldToScreen(wx, wy);
+    const hitR = Math.max(34, 26 * cam.zoom);
+    return Math.hypot(px - sx, py - sy) < hitR;
+  }
+
+  // Handle a tap on the signal. Early = locked hint; resolved = trigger payoff.
+  function tapSignal() {
+    const my = cfg.mystery || {};
+    if (signalResolved) {
+      // Mystery solved — fly to the spot and reveal the hidden star / finale
+      if (!hiddenRevealed && hiddenStar) {
+        revealHiddenStar();
+      }
+    } else {
+      showSignalToast(my.lockedHint || 'Signal locked. Keep exploring.');
+    }
+  }
+
+  // Hit-test the tappable surprise discoverables. Returns the item or null.
+  function hitTestDiscoverable(px, py) {
+    if (creationActive) return null;
+    let best = null, bestDist = Infinity;
+    for (const d of discoverables) {
+      if (!d.reaction) continue;   // only surprises are tappable
+      const p = discPos(d);
+      const { sx, sy } = worldToScreen(p.wx, p.wy);
+      const hitR = Math.max(28, 30 * d.scale * cam.zoom);
+      const dist = Math.hypot(px - sx, py - sy);
+      if (dist < hitR && dist < bestDist) { bestDist = dist; best = d; }
+    }
+    return best;
+  }
+
+  // React to tapping a surprise — show its line + a little sparkle
+  function tapDiscoverable(d) {
+    d.found = true;
+    const p = discPos(d);
+    spawnBurst(p.wx, p.wy, { r: 255, g: 225, b: 170 }, 16);
+    showSignalToast(d.reaction);
+  }
+
+  // ── Tooltip ─────────────────────────────────────────────────────────────
+  const tooltip = document.getElementById('star-tooltip');
+  function showTooltip(star, x, y) {
+    tooltip.textContent = star.title;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top  = (y - 36) + 'px';
+    tooltip.classList.add('visible');
+  }
+  function hideTooltip() {
+    tooltip.classList.remove('visible');
+  }
+
+  // ── Input: Mouse ────────────────────────────────────────────────────────
+  function onMouseMove(e) {
+    if (isDragging) {
+      targetCam.x = dragStart.camX - (e.clientX - dragStart.x) / cam.zoom;
+      targetCam.y = dragStart.camY - (e.clientY - dragStart.y) / cam.zoom;
+      hideTooltip();
+      hoveredStar = null;
+      canvas.classList.add('dragging');
+    } else {
+      // Signal takes hover priority when present
+      if (hitTestSignal(e.clientX, e.clientY)) {
+        hoveredStar = null;
+        const my = cfg.mystery || {};
+        const tip = signalResolved
+          ? (my.finalPrompt || 'Tap to follow the signal')
+          : (my.lockedHint || 'Signal locked. Keep exploring.');
+        showTooltip({ title: tip }, e.clientX, e.clientY);
+        canvas.style.cursor = 'pointer';
+        return;
+      }
+      // Tappable surprise discoverables show a pointer (no tooltip text reveal)
+      const disc = hitTestDiscoverable(e.clientX, e.clientY);
+      if (disc) {
+        hoveredStar = null;
+        hideTooltip();
+        canvas.style.cursor = 'pointer';
+        return;
+      }
+      const hit = hitTestStar(e.clientX, e.clientY);
+      hoveredStar = hit;
+      if (hit) {
+        showTooltip(hit, e.clientX, e.clientY);
+        canvas.style.cursor = 'pointer';
+      } else {
+        hideTooltip();
+        canvas.style.cursor = 'grab';
+      }
+    }
+  }
+
+  function onMouseDown(e) {
+    if (e.button !== 0) return;
+    isDragging = true;
+    dragStart = { x: e.clientX, y: e.clientY, camX: cam.x, camY: cam.y };
+  }
+
+  function onMouseUp(e) {
+    if (!isDragging) return;
+    const moved = Math.hypot(e.clientX - dragStart.x, e.clientY - dragStart.y);
+    isDragging = false;
+    canvas.classList.remove('dragging');
+    if (moved < 6) {
+      if (hitTestSignal(e.clientX, e.clientY)) { tapSignal(); return; }
+      const disc = hitTestDiscoverable(e.clientX, e.clientY);
+      if (disc) { tapDiscoverable(disc); return; }
+      const hit = hitTestStar(e.clientX, e.clientY);
+      if (hit) zoomToStar(hit);
+    }
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    // Scale zoom step by the actual scroll delta so trackpads feel smooth and
+    // mouse wheels feel responsive — and keep each step small for silkiness.
+    const intensity = Math.min(Math.abs(e.deltaY), 50) / 50;     // 0–1
+    const step      = 0.08 * intensity + 0.02;                    // 0.02–0.10
+    const factor    = e.deltaY < 0 ? (1 + step) : (1 - step);
+    const newZoom   = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetCam.zoom * factor));
+    // Zoom toward cursor
+    const { wx, wy } = screenToWorld(e.clientX, e.clientY);
+    targetCam.x = wx - (wx - targetCam.x) * (targetCam.zoom / newZoom);
+    targetCam.y = wy - (wy - targetCam.y) * (targetCam.zoom / newZoom);
+    targetCam.zoom = newZoom;
+  }
+
+  // ── Input: Touch ────────────────────────────────────────────────────────
+  let pinchStartDist = 0;
+  let pinchStartZoom = 1;
+  let touchMoved = false;
+  let touchStartPos = { x: 0, y: 0 };
+
+  function getTouchCenter(touches) {
+    if (touches.length === 1) return { x: touches[0].clientX, y: touches[0].clientY };
+    return {
+      x: (touches[0].clientX + touches[1].clientX) / 2,
+      y: (touches[0].clientY + touches[1].clientY) / 2,
+    };
+  }
+
+  function onTouchStart(e) {
+    e.preventDefault();
+    touchMoved = false;
+    const pts = e.touches;
+    if (pts.length === 1) {
+      isDragging = true;
+      touchStartPos = { x: pts[0].clientX, y: pts[0].clientY };
+      dragStart = { x: pts[0].clientX, y: pts[0].clientY, camX: cam.x, camY: cam.y };
+    } else if (pts.length === 2) {
+      isDragging = false;
+      pinchStartDist = Math.hypot(pts[0].clientX - pts[1].clientX, pts[0].clientY - pts[1].clientY);
+      pinchStartZoom = targetCam.zoom;
+    }
+  }
+
+  function onTouchMove(e) {
+    e.preventDefault();
+    const pts = e.touches;
+    if (pts.length === 1 && isDragging) {
+      const dx = pts[0].clientX - touchStartPos.x;
+      const dy = pts[0].clientY - touchStartPos.y;
+      if (Math.hypot(dx, dy) > 6) touchMoved = true;
+      targetCam.x = dragStart.camX - (pts[0].clientX - dragStart.x) / cam.zoom;
+      targetCam.y = dragStart.camY - (pts[0].clientY - dragStart.y) / cam.zoom;
+    } else if (pts.length === 2) {
+      touchMoved = true;
+      const dist = Math.hypot(pts[0].clientX - pts[1].clientX, pts[0].clientY - pts[1].clientY);
+      const newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStartZoom * (dist / pinchStartDist)));
+      const center = getTouchCenter(pts);
+      const { wx, wy } = screenToWorld(center.x, center.y);
+      targetCam.x = wx - (wx - targetCam.x) * (targetCam.zoom / newZoom);
+      targetCam.y = wy - (wy - targetCam.y) * (targetCam.zoom / newZoom);
+      targetCam.zoom = newZoom;
+    }
+  }
+
+  function onTouchEnd(e) {
+    e.preventDefault();
+    isDragging = false;
+    if (!touchMoved && e.changedTouches.length === 1) {
+      const t = e.changedTouches[0];
+      if (hitTestSignal(t.clientX, t.clientY)) { tapSignal(); return; }
+      const disc = hitTestDiscoverable(t.clientX, t.clientY);
+      if (disc) { tapDiscoverable(disc); return; }
+      const hit = hitTestStar(t.clientX, t.clientY);
+      if (hit) zoomToStar(hit);
+    }
+  }
+
+  // ── Keyboard nav ────────────────────────────────────────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMemory();
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (CardUI.currentIndex !== -1) {
+        const dir = e.key === 'ArrowRight' ? 1 : -1;
+        const next = CardUI.currentIndex + dir;
+        if (next >= 0 && next < cfg.memories.length) openMemory(next);
+      }
+    }
+  });
+
+  // ── HUD ─────────────────────────────────────────────────────────────────
+  function updateHUD() {
+    document.getElementById('hud-reset-btn').addEventListener('click', resetView);
+    refreshHUD();
+  }
+
+  // Updates the "X of Y moments discovered" counter (collection loop)
+  function refreshHUD() {
+    const total = cfg.memories.length;
+    const seen  = seenMemories.size;
+    const el = document.getElementById('hud-text');
+    if (!el) return;
+    if (seen === 0) {
+      el.textContent = `${total} moments · tap a star to begin`;
+    } else if (seen < total) {
+      el.textContent = `${seen} of ${total} moments discovered`;
+    } else {
+      el.textContent = `All ${total} moments discovered ✦`;
+    }
+  }
+
+  function resetView() {
+    centerOnWorld();
+    targetCam = { ...cam };
+  }
+
+  // ── Finish the Act 1 creation sequence ───────────────────────────────────
+  // Snaps any unfinished stars home, reveals constellation lines + title,
+  // resumes drift, and ends narration.
+  function finishCreation() {
+    creationActive = false;
+    creationDone   = true;
+    for (const star of stars) star.birthProgress = 1;
+
+    // Constellation lines draw themselves now
+    if ((cfg.cinematic || {}).constellationReveal !== false) {
+      lineRevealActive = true;
+      lineRevealStart  = performance.now();
+    }
+    // Title blooms in
+    if (typeof revealSpaceTitle === 'function') revealSpaceTitle();
+    // End the narrator overlay
+    if (typeof endNarration === 'function') endNarration();
+    // Resume the ambient drift
+    if ((cfg.cinematic || {}).drift !== false) {
+      driftActive = true;
+      const driftSeed = (cfg.cinematic || {}).driftSeed || 7;
+      const angle = (driftSeed * 137.508) % (Math.PI * 2);
+      const speed = ((cfg.cinematic || {}).driftSpeed || 0.55) / 60;
+      driftVx = Math.cos(angle) * speed;
+      driftVy = Math.sin(angle) * speed;
+    }
+  }
+
+  // Allow the outside (skip button) to jump to the end of the sequence
+  function skipCreation() {
+    if (creationDone) return;
+    finishCreation();
+  }
+
+  // ── Zoom-to-star: travel to a memory before opening its card ─────────────
+  // ── Start a smooth eased camera tween to a target ────────────────────────
+  function startCamTween(toX, toY, toZoom, duration) {
+    camTween.active    = true;
+    camTween.startTime = performance.now();
+    camTween.duration  = duration || 1000;
+    camTween.fromX     = cam.x;
+    camTween.fromY     = cam.y;
+    camTween.fromZoom  = cam.zoom;
+    camTween.toX       = toX;
+    camTween.toY       = toY;
+    camTween.toZoom    = toZoom;
+  }
+
+  function zoomToStar(star) {
+    const cin = cfg.cinematic || {};
+
+    const openTarget = () => {
+      if (star.isHidden) {
+        openHiddenCard();
+      } else {
+        openMemory(star.memoryIndex);
+      }
+    };
+
+    // If disabled, open immediately (old behaviour)
+    if (cin.zoomToStar === false) {
+      openTarget();
+      return;
+    }
+
+    // Stop ambient drift while we travel to the star
+    const wasDrifting = driftActive;
+    driftActive = false;
+
+    // Save current camera so we can return to it when the card closes
+    preZoomCam = { x: cam.x, y: cam.y, zoom: cam.zoom, wasDrifting };
+
+    // Compute destination zoom (clamped)
+    const zoomFactor = cin.zoomToStarFactor  || 3.4;
+    const maxZoom    = cin.zoomToStarMaxZoom || 2.2;
+    const destZoom   = Math.min(MAX_ZOOM, maxZoom, cam.zoom * zoomFactor);
+
+    // Kick off a smooth, eased camera tween toward the star
+    const baseTravel = cin.zoomToStarMs || 1500;
+    // A short pause after arriving, so the push-in settles before the card opens
+    const settle = 350;
+
+    // ── Per-type reveal flourish ──
+    let travelMs = baseTravel + settle;
+    const type = star.type || 'star';
+    if (!star.isHidden) {
+      if (type === 'supernova') {
+        // Explode into particles, then the card emerges from the light
+        startCamTween(star.wx, star.wy, destZoom, baseTravel);
+        setTimeout(() => spawnBurst(star.wx, star.wy, star.rgb, 50), baseTravel - 200);
+        travelMs = baseTravel + 500;
+      } else if (type === 'planet' || type === 'ringed') {
+        // Camera lingers a touch longer, as if orbiting once
+        startCamTween(star.wx, star.wy, destZoom, baseTravel + 400);
+        travelMs = baseTravel + 600;
+      } else if (type === 'binary') {
+        // Slightly longer so the two stars visibly draw together
+        startCamTween(star.wx, star.wy, destZoom, baseTravel + 200);
+        travelMs = baseTravel + 350 + settle;
+      } else if (type === 'comet' || type === 'nebula') {
+        startCamTween(star.wx, star.wy, destZoom, baseTravel + 150);
+        travelMs = baseTravel + 250 + settle;
+      } else {
+        startCamTween(star.wx, star.wy, destZoom, baseTravel);
+        travelMs = baseTravel + settle;
+      }
+    } else {
+      startCamTween(star.wx, star.wy, destZoom, baseTravel);
+      travelMs = baseTravel + settle;
+    }
+
+    // After the travel completes, open the card
+    pendingMemoryIdx = star.isHidden ? -2 : star.memoryIndex;
+    setTimeout(() => {
+      if (pendingMemoryIdx !== -1) {
+        openTarget();
+        pendingMemoryIdx = -1;
+      }
+    }, travelMs);
+  }
+
+  // ── Restore camera after a memory card closes ────────────────────────────
+  function restoreCamera() {
+    if (!preZoomCam) return;
+    // Smooth eased tween back to where we were
+    startCamTween(preZoomCam.x, preZoomCam.y, preZoomCam.zoom, 900);
+    const resumeDrift = preZoomCam.wasDrifting;
+    preZoomCam = null;
+    // Resume drift only after the tween finishes
+    if (resumeDrift) {
+      setTimeout(() => { if (!camTween.active) driftActive = true; }, 950);
+    }
+  }
+
+  // ── Start ─────────────────────────────────────────────────────────────
+  function start() {
+    resize();
+    buildStars();
+    buildHiddenStar();   // prepared but not added to the map until unlocked
+    initSignal();        // place the mystery signal (needs hiddenStar position)
+    buildBgStars();
+    buildNebulae();
+    buildDiscoverables();   // ambient + cute surprise objects
+    centerOnWorld();  // sets cam + targetCam to the normal resting zoom
+
+    // ── Kick off flythrough ────────────────────────────────────────────
+    const cin  = cfg.cinematic || {};
+    const narr = cfg.narrative || {};
+    const useCreation = narr.enabled !== false;
+
+    // If there's no creation sequence, stars exist in place from the start.
+    if (!useCreation) {
+      for (const s of stars) { s.birthProgress = 1; s.born = true; }
+      creationDone = true;
+    }
+
+    // Initialize constellation line progress.
+    // Hide lines (0) if EITHER the flythrough reveal OR the creation sequence
+    // will draw them; otherwise show them (1).
+    const willReveal = (cin.flythrough !== false && cin.constellationReveal !== false) || useCreation;
+    lineProgress = new Array(Math.max(0, stars.length - 1)).fill(willReveal ? 0 : 1);
+
+    if (cin.flythrough !== false) {
+      flythroughTo     = targetCam.zoom;   // the normal zoom centerOnWorld chose
+      flythroughFrom   = 0.12;
+      // Snap cam.zoom to the far-out starting position immediately
+      cam.zoom         = flythroughFrom;
+      targetCam.zoom   = flythroughFrom;
+      flythroughActive = true;
+      flythroughStart  = performance.now();
+    } else if (useCreation) {
+      // No flythrough but we still want the creation sequence
+      driftActive    = false;
+      creationActive = true;
+      creationStart  = performance.now();
+      if (typeof startNarration === 'function') startNarration();
+    } else {
+      // Nothing cinematic — reveal title shortly after arrival
+      setTimeout(() => { if (typeof revealSpaceTitle === 'function') revealSpaceTitle(); }, 600);
+    }
+
+    canvas.addEventListener('mousedown',  onMouseDown);
+    canvas.addEventListener('mousemove',  onMouseMove);
+    canvas.addEventListener('mouseup',    onMouseUp);
+    canvas.addEventListener('mouseleave', () => { isDragging = false; canvas.classList.remove('dragging'); hideTooltip(); hoveredStar = null; });
+    canvas.addEventListener('wheel',      onWheel, { passive: false });
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    canvas.addEventListener('touchmove',  onTouchMove,  { passive: false });
+    canvas.addEventListener('touchend',   onTouchEnd,   { passive: false });
+    window.addEventListener('resize', () => { resize(); });
+
+    updateHUD();
+    tick();
+  }
+
+  return { start, restoreCamera, markSeen, skipCreation };
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO — Generative ambient drone (no files needed)
+// ═══════════════════════════════════════════════════════
+const Audio = (function() {
+  const cfg = (UNIVERSE_CONFIG.audio || {});
+  if (cfg.enabled === false) {
+    return { onCardOpen: ()=>{}, onCardClose: ()=>{}, playClick: ()=>{}, start: ()=>{}, evolveTo: ()=>{}, playBirthNote: ()=>{} };
+  }
+
+  let ctx        = null;   // AudioContext
+  let masterGain = null;   // master GainNode
+  let reverb     = null;   // shared reverb send
+  let started    = false;
+  let melodyTimer= null;
+
+  function createCtx() {
+    if (ctx) return;
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  // Build a short algorithmic reverb impulse so notes have a spacious tail
+  function makeReverb() {
+    const len = ctx.sampleRate * 2.6;
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        // Exponentially-decaying noise = simple lush reverb tail
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.5);
+      }
+    }
+    const conv = ctx.createConvolver();
+    conv.buffer = buf;
+    return conv;
+  }
+
+  // Play a single soft bell-like note through the reverb
+  function playNote(freq, when, dur, vol, dest) {
+    const t = when;
+    const osc  = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();   // octave shimmer
+    const gain = ctx.createGain();
+
+    osc.type  = 'sine';
+    osc2.type = 'sine';
+    osc.frequency.value  = freq;
+    osc2.frequency.value = freq * 2;
+
+    // Soft attack, long gentle release — like a glass bell in space
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    const o2g = ctx.createGain();
+    o2g.gain.value = 0.28;   // octave quieter for sparkle
+
+    osc.connect(gain);
+    osc2.connect(o2g);
+    o2g.connect(gain);
+    gain.connect(dest);
+
+    osc.start(t);  osc.stop(t + dur + 0.1);
+    osc2.start(t); osc2.stop(t + dur + 0.1);
+  }
+
+  // Soft sustained background pad (two low notes a fifth apart)
+  function buildPad() {
+    const padGain = ctx.createGain();
+    padGain.gain.value = 0;
+    padGain.connect(masterGain);
+
+    const padVol = cfg.padVolume !== undefined ? cfg.padVolume : 0.05;
+    const roots = [130.81, 196.00];  // C3 and G3 — warm open fifth
+
+    roots.forEach(f => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = 0.5;
+      osc.connect(g);
+      g.connect(padGain);
+      osc.start();
+    });
+
+    // Slow swell in
+    padGain.gain.linearRampToValueAtTime(padVol, ctx.currentTime + 4);
+
+    // Gentle breathing on the pad
+    const lfo = ctx.createOscillator();
+    const lfoGain = ctx.createGain();
+    lfo.frequency.value = 0.05;
+    lfoGain.gain.value = padVol * 0.4;
+    lfo.connect(lfoGain);
+    lfoGain.connect(padGain.gain);
+    lfo.start();
+  }
+
+  // Schedule the next melody note at a random gentle interval
+  function scheduleMelody() {
+    const notes  = cfg.melodyNotes  || [392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+    const gapMin = cfg.melodyGapMin || 2.6;
+    const gapMax = cfg.melodyGapMax || 4.8;
+
+    function next() {
+      const freq = notes[Math.floor(Math.random() * notes.length)];
+      // melody goes through reverb for a dreamy tail
+      playNote(freq, ctx.currentTime + 0.02, 3.4, 0.10, reverb);
+      const gap = (gapMin + Math.random() * (gapMax - gapMin)) * 1000;
+      melodyTimer = setTimeout(next, gap);
+    }
+    // small delay before first note
+    melodyTimer = setTimeout(next, 1200);
+  }
+
+  function start() {
+    if (started) return;
+    started = true;
+    createCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+
+    const masterVol = cfg.masterVolume !== undefined ? cfg.masterVolume : 0.16;
+    masterGain = ctx.createGain();
+    masterGain.gain.value = masterVol;
+    masterGain.connect(ctx.destination);
+
+    // Reverb bus → master
+    reverb = makeReverb();
+    const reverbGain = ctx.createGain();
+    reverbGain.gain.value = 0.9;
+    reverb.connect(reverbGain);
+    reverbGain.connect(masterGain);
+
+    buildPad();
+    scheduleMelody();
+  }
+
+  // ── Star-click sound: a soft romantic "wish" rising arpeggio ────────────
+  function playClick() {
+    if (!ctx) { start(); }
+    if (!ctx) return;
+    const notes = cfg.clickNotes  || [523.25, 659.25, 783.99, 1046.50];
+    const vol   = cfg.clickVolume !== undefined ? cfg.clickVolume : 0.12;
+    // Gentle rising arpeggio — each note slightly delayed, through reverb
+    notes.forEach((f, i) => {
+      playNote(f, ctx.currentTime + i * 0.09, 2.2, vol * (1 - i * 0.12), reverb);
+    });
+  }
+
+  // ── Birth note: one soft bell per star during the creation sequence ─────
+  // Ascends a gentle scale so the births feel like a rising phrase.
+  const BIRTH_SCALE = [392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+  function playBirthNote(index) {
+    if (!ctx) { start(); }
+    if (!ctx) return;
+    const f = BIRTH_SCALE[index % BIRTH_SCALE.length] * (index >= BIRTH_SCALE.length ? 2 : 1);
+    playNote(f, ctx.currentTime + 0.01, 2.6, 0.09, reverb);
+  }
+
+  // ── Evolve the soundscape per act (stems ramp in/out) ───────────────────
+  // Lightweight version: adjusts master warmth/volume per act. Future phases
+  // can add dedicated stems; the hook is here so Story can call it now.
+  function evolveTo(act) {
+    if (!ctx || !masterGain) return;
+    const base = cfg.masterVolume !== undefined ? cfg.masterVolume : 0.16;
+    const map = {
+      wonder:     base * 0.7,
+      discovery:  base,
+      mystery:    base * 1.05,
+      connection: base,
+      future:     base * 1.1,
+      revelation: base * 1.25,
+      letter:     base * 0.9,
+    };
+    const target = map[act] !== undefined ? map[act] : base;
+    masterGain.gain.cancelScheduledValues(ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(target, ctx.currentTime + 3);
+  }
+
+  // ── Card open/close: duck the music gently ──────────────────────────────
+  function onCardOpen() {
+    start();          // lazy-init on first gesture
+    playClick();
+    if (!masterGain) return;
+    const masterVol = cfg.masterVolume !== undefined ? cfg.masterVolume : 0.16;
+    masterGain.gain.cancelScheduledValues(ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(masterVol * 0.45, ctx.currentTime + 0.6);
+  }
+
+  function onCardClose() {
+    if (!masterGain) return;
+    const masterVol = cfg.masterVolume !== undefined ? cfg.masterVolume : 0.16;
+    masterGain.gain.cancelScheduledValues(ctx.currentTime);
+    masterGain.gain.linearRampToValueAtTime(masterVol, ctx.currentTime + 1.2);
+  }
+
+  // Start audio on the intro button click (first user gesture)
+  document.getElementById('intro-btn').addEventListener('click', start, { once: true });
+
+  return { onCardOpen, onCardClose, playClick, start, evolveTo, playBirthNote };
+})();
+
+
+// ═══════════════════════════════════════════════════════
+//  CARD UI
+// ═══════════════════════════════════════════════════════
+const CardUI = (function() {
+  const cfg = UNIVERSE_CONFIG;
+  let currentIndex = -1;
+
+  const overlay    = document.getElementById('card-overlay');
+  const photoEl    = document.getElementById('card-photo');
+  const photoWrap  = document.getElementById('card-photo-wrap');
+  const photoFB    = document.getElementById('card-photo-fallback');
+  const glowLine   = document.getElementById('card-glow-line');
+  const starIdx    = document.getElementById('card-star-index');
+  const titleEl    = document.getElementById('card-title');
+  const dateEl     = document.getElementById('card-date');
+  const captionEl  = document.getElementById('card-caption');
+  const counterEl  = document.getElementById('card-counter');
+  const prevBtn    = document.getElementById('card-prev-btn');
+  const nextBtn    = document.getElementById('card-next-btn');
+  const closeBtn   = document.getElementById('card-close-btn');
+
+  function open(index) {
+    const mem = cfg.memories[index];
+    if (!mem) return;
+    currentIndex = index;
+
+    // Track discovery — may trigger the hidden star
+    Universe.markSeen(index);
+
+    const total = cfg.memories.length;
+    const num   = index + 1;
+    const isLast = index === total - 1;
+
+    // Fill content — include a poetic name for the memory's celestial type
+    const TYPE_LABELS = {
+      star: 'Star', planet: 'Planet', ringed: 'Ringed world',
+      binary: 'Binary star', nebula: 'Nebula', comet: 'Comet', supernova: 'Supernova'
+    };
+    const typeName = TYPE_LABELS[mem.type || 'star'] || 'Star';
+    starIdx.textContent  = `Memory ${num < 10 ? '0'+num : num} · ${typeName}`;
+    titleEl.textContent  = mem.title   || '';
+    dateEl.textContent   = mem.date    || '';
+    captionEl.textContent = mem.caption || '';
+
+    // Add closing note to last card
+    if (isLast && cfg.closing) {
+      const existing = document.getElementById('card-closing');
+      if (!existing) {
+        const closing = document.createElement('div');
+        closing.id = 'card-closing';
+        closing.style.cssText = `
+          border-top: 1px solid rgba(255,255,255,0.07);
+          margin-top: 1.5rem;
+          padding-top: 1.25rem;
+        `;
+        const note = document.createElement('p');
+        note.style.cssText = `
+          font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+          font-style: italic;
+          font-size: 0.88rem;
+          color: var(--text-secondary);
+          line-height: 1.8;
+          margin-bottom: 0.5rem;
+        `;
+        note.textContent = cfg.closing.note || '';
+        const signoff = document.createElement('p');
+        signoff.style.cssText = `
+          font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+          font-style: italic;
+          font-size: 0.95rem;
+          color: var(--rose);
+          text-align: right;
+        `;
+        signoff.textContent = cfg.closing.signoff || '';
+        closing.appendChild(note);
+        closing.appendChild(signoff);
+        captionEl.parentElement.appendChild(closing);
+      }
+    } else {
+      const existing = document.getElementById('card-closing');
+      if (existing) existing.remove();
+    }
+
+    counterEl.textContent = `${num} / ${total}`;
+    prevBtn.disabled = index === 0;
+    nextBtn.disabled = index === total - 1;
+
+    // Star color for glow line
+    const color = mem.color || '#C96B8A';
+    glowLine.style.background = `linear-gradient(90deg, transparent, ${color}, var(--blue), transparent)`;
+
+    // Photo
+    photoWrap.style.display = '';
+    photoEl.style.opacity = '0';
+    photoFB.style.display = 'flex';
+
+    // Apply fallback color if set
+    const fbColor = mem.photoFallbackColor || '#0d0d2b';
+    photoWrap.style.background = fbColor;
+
+    if (mem.photo) {
+      const img = new Image();
+      img.onload = () => {
+        photoEl.src = img.src;
+        photoEl.style.opacity = '1';
+        photoFB.style.display = 'none';
+      };
+      img.onerror = () => {
+        photoEl.style.opacity = '0';
+        photoFB.style.display = 'flex';
+      };
+      img.src = mem.photo;
+    }
+
+    // Show overlay
+    Audio.onCardOpen();
+    if (typeof dimSpaceTitle === 'function') dimSpaceTitle(true);
+    overlay.classList.add('visible');
+    pixelSay('wave');
+    document.getElementById('memory-card').scrollTop = 0;
+
+    // Trap focus
+    setTimeout(() => closeBtn.focus(), 100);
+  }
+
+  // ── Build & open the hidden final star's card (message + date invite) ───
+  function openHiddenCard() {
+    pixelSay('love');
+    const hs = cfg.hiddenStar || {};
+    const di = cfg.dateInvitation || {};
+
+    currentIndex = -1;  // not a memory index
+
+    // Hide photo area for the hidden card — it's a letter, not a photo
+    photoWrap.style.display = 'none';
+    glowLine.style.background = `linear-gradient(90deg, transparent, ${hs.color || '#F5C842'}, var(--rose), transparent)`;
+
+    // Header
+    starIdx.textContent  = '✦ A hidden star';
+    titleEl.textContent  = hs.title || 'One more star';
+    dateEl.textContent   = '';
+    captionEl.textContent = hs.message || '';
+
+    // Remove any prior closing/invite blocks
+    const oldClosing = document.getElementById('card-closing');
+    if (oldClosing) oldClosing.remove();
+    const oldInvite = document.getElementById('card-invite');
+    if (oldInvite) oldInvite.remove();
+
+    // Build the date-invitation block
+    if (di.enabled !== false) {
+      const invite = document.createElement('div');
+      invite.id = 'card-invite';
+      invite.style.cssText = `
+        border-top: 1px solid rgba(255,255,255,0.08);
+        margin-top: 1.5rem; padding-top: 1.5rem;
+      `;
+
+      // Heading
+      const h = document.createElement('p');
+      h.style.cssText = `
+        font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+        font-size: 1.15rem; color: var(--text-primary);
+        text-align: center; margin-bottom: 0.4rem; line-height: 1.3;
+      `;
+      h.textContent = di.heading || 'Will you go on a date with me?';
+      invite.appendChild(h);
+
+      const sub = document.createElement('p');
+      sub.style.cssText = `
+        font-family: ${cfg.theme.fontBody || 'sans-serif'};
+        font-size: 0.82rem; color: var(--text-secondary);
+        text-align: center; margin-bottom: 1.25rem;
+      `;
+      sub.textContent = di.subheading || '';
+      invite.appendChild(sub);
+
+      // Place cards
+      const placesWrap = document.createElement('div');
+      placesWrap.style.cssText = `display: flex; flex-direction: column; gap: 10px;`;
+
+      let selectedPlace = null;
+
+      (di.places || []).forEach((place) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.style.cssText = `
+          display: flex; align-items: center; gap: 12px; width: 100%;
+          text-align: left; cursor: pointer;
+          background: rgba(255,255,255,0.03);
+          border: 1px solid rgba(255,255,255,0.1);
+          border-radius: 10px; padding: 0.85rem 1rem;
+          transition: border-color 0.2s, background 0.2s, transform 0.1s;
+          font-family: ${cfg.theme.fontBody || 'sans-serif'}; color: var(--text-primary);
+        `;
+        card.innerHTML = `
+          <span style="font-size: 1.6rem; flex-shrink: 0;">${place.emoji || '✦'}</span>
+          <span style="flex: 1; min-width: 0;">
+            <span style="display:block; font-size: 0.95rem; font-weight: 500; color: var(--text-primary);">${place.name || ''}</span>
+            <span style="display:block; font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">${place.detail || ''}</span>
+          </span>
+          <span class="place-check" style="font-size: 1.1rem; color: ${hs.color || '#F5C842'}; opacity: 0; flex-shrink: 0;">✓</span>
+        `;
+
+        card.addEventListener('mouseenter', () => {
+          if (selectedPlace !== card) card.style.borderColor = 'rgba(201,107,138,0.5)';
+        });
+        card.addEventListener('mouseleave', () => {
+          if (selectedPlace !== card) card.style.borderColor = 'rgba(255,255,255,0.1)';
+        });
+
+        card.addEventListener('click', () => {
+          // Deselect others
+          placesWrap.querySelectorAll('button').forEach(b => {
+            b.style.borderColor = 'rgba(255,255,255,0.1)';
+            b.style.background  = 'rgba(255,255,255,0.03)';
+            b.querySelector('.place-check').style.opacity = '0';
+          });
+          // Select this
+          selectedPlace = card;
+          card.style.borderColor = hs.color || '#F5C842';
+          card.style.background  = 'rgba(245,200,66,0.08)';
+          card.querySelector('.place-check').style.opacity = '1';
+
+          // Reveal confirm + calendar button
+          confirmRow.style.display = 'flex';
+          confirmMsg.textContent = di.confirmText || "I'd love to. 💛";
+          // Stash chosen place for the calendar event
+          calBtn.dataset.placeName = place.name || '';
+          calBtn.dataset.placeLocation = place.location || '';
+
+          if (typeof Audio !== 'undefined' && Audio.playClick) Audio.playClick();
+        });
+
+        placesWrap.appendChild(card);
+      });
+
+      invite.appendChild(placesWrap);
+
+      // Confirm row (hidden until a place is picked)
+      const confirmRow = document.createElement('div');
+      confirmRow.style.cssText = `
+        display: none; flex-direction: column; align-items: center;
+        gap: 0.75rem; margin-top: 1.25rem;
+      `;
+
+      const confirmMsg = document.createElement('p');
+      confirmMsg.style.cssText = `
+        font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+        font-style: italic; font-size: 1.05rem; color: var(--rose); text-align: center;
+      `;
+      confirmRow.appendChild(confirmMsg);
+
+      // Add-to-calendar button
+      const calBtn = document.createElement('button');
+      calBtn.type = 'button';
+      calBtn.textContent = '📅  Add to my calendar';
+      calBtn.style.cssText = `
+        font-family: ${cfg.theme.fontBody || 'sans-serif'};
+        font-size: 0.9rem; letter-spacing: 0.02em;
+        color: #1a1a2e; background: ${hs.color || '#F5C842'};
+        border: none; border-radius: 99px; padding: 0.7rem 1.5rem;
+        cursor: pointer; font-weight: 500; transition: transform 0.1s, opacity 0.2s;
+      `;
+      calBtn.addEventListener('mouseenter', () => calBtn.style.opacity = '0.9');
+      calBtn.addEventListener('mouseleave', () => calBtn.style.opacity = '1');
+      calBtn.addEventListener('click', () => {
+        downloadCalendarEvent(
+          di,
+          calBtn.dataset.placeName || '',
+          calBtn.dataset.placeLocation || ''
+        );
+        calBtn.textContent = '✓  Added — see you there 💛';
+      });
+      confirmRow.appendChild(calBtn);
+      invite.appendChild(confirmRow);
+
+      captionEl.parentElement.appendChild(invite);
+    }
+
+    // Signoff
+    const sign = document.createElement('div');
+    sign.id = 'card-closing';
+    sign.style.cssText = `margin-top: 1.5rem; padding-top: 0.5rem;`;
+    const signoff = document.createElement('p');
+    signoff.style.cssText = `
+      font-family: ${cfg.theme.fontDisplay || 'Georgia, serif'};
+      font-style: italic; font-size: 0.95rem; color: var(--rose);
+      text-align: right; white-space: pre-line;
+    `;
+    signoff.textContent = hs.signoff || '';
+    sign.appendChild(signoff);
+    captionEl.parentElement.appendChild(sign);
+
+    // Counter / nav: hide prev/next for the hidden card
+    counterEl.textContent = '';
+    prevBtn.style.visibility = 'hidden';
+    nextBtn.style.visibility = 'hidden';
+
+    Audio.onCardOpen();
+    if (typeof dimSpaceTitle === 'function') dimSpaceTitle(true);
+    overlay.classList.add('visible');
+    document.getElementById('memory-card').scrollTop = 0;
+    setTimeout(() => closeBtn.focus(), 100);
+  }
+
+  // ── Generate & download an .ics calendar event ──────────────────────────
+  function downloadCalendarEvent(di, placeName, placeLocation) {
+    function toICSDate(iso) {
+      // Convert "2026-07-12T19:00:00" → "20260712T190000"
+      const d = new Date(iso);
+      const pad = n => String(n).padStart(2, '0');
+      return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + 'T' +
+             pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+    }
+
+    const title = (di.eventTitle || 'Our date') +
+      (placeName ? ' — ' + placeName : '');
+    const start = toICSDate(di.dateTimeStart || new Date().toISOString());
+    const end   = toICSDate(di.dateTimeEnd   || di.dateTimeStart || new Date().toISOString());
+    const uid   = 'ouruniverse-' + Date.now() + '@gift';
+
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Our Universe//Date Invite//EN',
+      'CALSCALE:GREGORIAN',
+      'BEGIN:VEVENT',
+      'UID:' + uid,
+      'DTSTAMP:' + toICSDate(new Date().toISOString()),
+      'DTSTART:' + start,
+      'DTEND:' + end,
+      'SUMMARY:' + title,
+      'DESCRIPTION:' + (di.confirmText || 'A special date together.'),
+      placeLocation ? 'LOCATION:' + placeLocation : '',
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].filter(Boolean).join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = 'our-date.ics';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function close() {
+    Audio.onCardClose();
+    Universe.restoreCamera();
+    if (typeof dimSpaceTitle === 'function') dimSpaceTitle(false);
+    overlay.classList.remove('visible');
+    currentIndex = -1;
+    pixelSay('idle');
+    // Restore photo area + nav for normal memory cards next time
+    setTimeout(() => {
+      photoWrap.style.display = '';
+      prevBtn.style.visibility = '';
+      nextBtn.style.visibility = '';
+      const inv = document.getElementById('card-invite');
+      if (inv) inv.remove();
+    }, 400);
+  }
+
+  prevBtn.addEventListener('click', () => { if (currentIndex > 0) open(currentIndex - 1); });
+  nextBtn.addEventListener('click', () => { if (currentIndex < cfg.memories.length - 1) open(currentIndex + 1); });
+  closeBtn.addEventListener('click', close);
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+
+  return {
+    open,
+    close,
+    openHiddenCard,
+    get currentIndex() { return currentIndex; },
+  };
+})();
+
+// Wire up the global open/close from the Universe engine
+function openMemory(index)  { CardUI.open(index); }
+function closeMemory()      { CardUI.close(); }
+function openHiddenCard()   { CardUI.openHiddenCard(); }
+
+// Send an animation command to the Pixel companion iframe
+function pixelSay(animation) {
+  const frame = document.getElementById('pixel-companion');
+  if (frame && frame.contentWindow) {
+    frame.contentWindow.postMessage({ type: 'pixel-animation', animation }, '*');
+  }
+}
+
+</script>
+</body>
+</html>
